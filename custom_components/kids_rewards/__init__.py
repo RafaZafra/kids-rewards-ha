@@ -38,11 +38,13 @@ async def _servir_tarjetas(hass: HomeAssistant) -> None:
     if hass.http is None or not FICHERO_TARJETAS.is_file():
         return
     huella = await hass.async_add_executor_job(lambda: hashlib.sha256(FICHERO_TARJETAS.read_bytes()).hexdigest()[:12])
-    await hass.http.async_register_static_paths([StaticPathConfig(URL_TARJETAS, str(FICHERO_TARJETAS), True)])
+    # Sin caché larga: el navegador pregunta si ha cambiado (304 si no), así que una versión nueva de las
+    # tarjetas copiada en su sitio se ve recargando el navegador, sin reiniciar Home Assistant.
+    await hass.http.async_register_static_paths([StaticPathConfig(URL_TARJETAS, str(FICHERO_TARJETAS), False)])
     if "frontend" in hass.config.components:
         from homeassistant.components.frontend import add_extra_js_url
 
-        # La huella cambia con cada versión del fichero, así que el navegador no usa una copia vieja.
+        # La huella cambia con cada versión del fichero (al arrancar), así que el navegador no usa una copia vieja.
         add_extra_js_url(hass, f"{URL_TARJETAS}?v={huella}")
 
 

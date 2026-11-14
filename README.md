@@ -70,6 +70,8 @@ Los colores siguen el tema de Home Assistant; el de acción, el de pendiente y e
 2. En la app de Kids Rewards, crea un token de Home Assistant (Configuración → Tokens).
 3. En Home Assistant: Ajustes → Dispositivos y servicios → Añadir integración → Kids Rewards, con la URL del servidor y el token.
 
+Para actualizar, copia otra vez la carpeta. Si solo cambian las tarjetas (`www/`), basta con recargar el navegador del panel; si cambia el código en Python, hay que reiniciar Home Assistant, que no recarga el código de una integración en marcha.
+
 La integración consulta la API cada 30 segundos (se cambia en las opciones). Cuando nada ha cambiado, el servidor responde sin cuerpo.
 
 ## Desarrollo
