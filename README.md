@@ -17,6 +17,31 @@ Por cada hijo, un dispositivo con:
 
 Y el servicio `kids_rewards.marcar_tarea` (`hijo_id`, `asignacion_id` y, si el hijo tiene PIN, `pin` o `pin_recordado`). Devuelve el estado del completado y, con `recordar_pin`, la credencial para no volver a pedir el PIN en ese panel.
 
+## Tarjetas
+
+La integración trae sus tarjetas y las carga sola en el frontend; no hay que añadir recursos.
+
+**Panel familiar** (`custom:kids-rewards-panel-card`): una columna por hijo con sus tareas de hoy, sus saldos y su racha. Pulsar «Marcar» marca la tarea; si el hijo tiene PIN, se pide con un teclado que puede recordarlo en ese panel.
+
+```yaml
+type: custom:kids-rewards-panel-card
+titulo: Tareas de hoy        # opcional
+hijos: [Lucía, Pablo]        # opcional: por defecto, todos
+mostrar_saldos: true
+mostrar_rachas: true
+pictogramas: grande          # normal o grande
+panel: Tablet de la cocina   # nombre con el que el panel recuerda el PIN
+```
+
+**Un hijo** (`custom:kids-rewards-hijo-card`): versión compacta con saldos, racha y progreso de hoy.
+
+```yaml
+type: custom:kids-rewards-hijo-card
+hijo: Lucía
+```
+
+Los colores siguen el tema de Home Assistant; el de acción y el de pendiente se cambian con `--kr-color-accion` y `--kr-color-pendiente`.
+
 ## Instalación manual
 
 1. Copia `custom_components/kids_rewards` en la carpeta `config/custom_components` de Home Assistant y reinicia.
@@ -28,6 +53,10 @@ La integración consulta la API cada 30 segundos (se cambia en las opciones). Cu
 ## Desarrollo
 
 ```bash
+# Integración (Python 3.13)
 python3 -m venv .venv && .venv/bin/pip install -r requirements_test.txt
 .venv/bin/ruff check . && .venv/bin/pytest -q
+
+# Tarjetas (Node 22, TypeScript y Lit): el resultado va a custom_components/kids_rewards/www
+cd tarjetas && npm ci && npm run tipos && npm test && npm run build
 ```

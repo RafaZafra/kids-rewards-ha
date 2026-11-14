@@ -56,7 +56,12 @@ class SensorSaldo(EntidadHijo, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         saldo = self._saldo or {}
-        return {"metrica_id": self.metrica_id, "clase": saldo.get("clase")}
+        return {
+            "hijo_id": self.hijo_id,
+            "metrica_id": self.metrica_id,
+            "clase": saldo.get("clase"),
+            "nombre": saldo.get("nombre_visible") or saldo.get("nombre"),
+        }
 
 
 class SensorTareasHoy(EntidadHijo, SensorEntity):
@@ -79,8 +84,11 @@ class SensorTareasHoy(EntidadHijo, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         hijo = self.datos_hijo or {}
         tareas = hijo.get("tareas", [])
+        hijos = (self.coordinator.data or {}).get("hijos", [])
         return {
             "hijo_id": self.hijo_id,
+            "nombre": hijo.get("nombre"),
+            "orden": next((i for i, h in enumerate(hijos) if h["id"] == self.hijo_id), 0),
             "dia": (self.coordinator.data or {}).get("dia"),
             "total": len(tareas),
             "pin_activo": hijo.get("pin_activo", False),
@@ -127,4 +135,7 @@ class SensorRacha(EntidadHijo, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         racha = self._racha or {}
-        return {k: racha.get(k) for k in ("regla_id", "tipo", "periodicidad", "umbral", "veces", "dia_ultimo_contado")}
+        return {
+            "hijo_id": self.hijo_id,
+            **{k: racha.get(k) for k in ("regla_id", "nombre", "tipo", "periodicidad", "umbral", "veces", "dia_ultimo_contado")},
+        }

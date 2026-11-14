@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
+
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import CONF_TOKEN, CONF_URL, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
@@ -18,10 +22,28 @@ PLATAFORMAS = [Platform.SENSOR, Platform.TODO]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
+URL_TARJETAS = "/kids_rewards/kids-rewards-cards.js"
+FICHERO_TARJETAS = Path(__file__).parent / "www" / "kids-rewards-cards.js"
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Los servicios son de la integración, no de cada entrada."""
+    """Los servicios y las tarjetas son de la integración, no de cada entrada."""
     registrar_servicios(hass)
+    await _servir_tarjetas(hass)
     return True
+
+
+async def _servir_tarjetas(hass: HomeAssistant) -> None:
+    """Sirve el JavaScript de las tarjetas y lo carga en el frontend: se instalan con la integración (06-planificacion.md §4)."""
+    if hass.http is None or not FICHERO_TARJETAS.is_file():
+        return
+    huella = await hass.async_add_executor_job(lambda: hashlib.sha256(FICHERO_TARJETAS.read_bytes()).hexdigest()[:12])
+    await hass.http.async_register_static_paths([StaticPathConfig(URL_TARJETAS, str(FICHERO_TARJETAS), True)])
+    if "frontend" in hass.config.components:
+        from homeassistant.components.frontend import add_extra_js_url
+
+        # La huella cambia con cada versión del fichero, así que el navegador no usa una copia vieja.
+        add_extra_js_url(hass, f"{URL_TARJETAS}?v={huella}")
 
 
 async def async_setup_entry(hass: HomeAssistant, entrada: KidsRewardsConfigEntry) -> bool:

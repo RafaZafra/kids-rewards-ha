@@ -1,0 +1,71 @@
+/** Textos de las tarjetas en español e inglés, según el idioma de Home Assistant. */
+
+import type { HomeAssistant } from "./ha";
+
+const ES = {
+  tareas_hoy: "Tareas de hoy",
+  marcar: "Marcar",
+  hecha: "Hecha",
+  pendiente: "Pendiente de verificar",
+  sin_tareas: "Hoy no tiene tareas",
+  sin_hijos: "No hay hijos: configura la integración Kids Rewards.",
+  de_hoy: "{hechas} de {total} hoy",
+  dias: "{n} días",
+  pin_de: "PIN de {nombre}",
+  recordar: "Recordar en este panel",
+  cancelar: "Cancelar",
+  borrar: "Borrar",
+  error: "No se ha podido marcar",
+  hijo_no_encontrado: "No se encuentra a {hijo}.",
+  // Opciones del editor
+  titulo: "Título",
+  hijos: "Hijos (vacío: todos)",
+  hijo: "Hijo",
+  mostrar_saldos: "Mostrar saldos",
+  mostrar_rachas: "Mostrar rachas",
+  pictogramas: "Tamaño de los pictogramas",
+  panel: "Nombre de este panel (para recordar el PIN)",
+};
+
+type Clave = keyof typeof ES;
+
+const EN: Record<Clave, string> = {
+  tareas_hoy: "Today's chores",
+  marcar: "Done",
+  hecha: "Done",
+  pendiente: "Waiting for a parent",
+  sin_tareas: "No chores today",
+  sin_hijos: "No children found: set up the Kids Rewards integration.",
+  de_hoy: "{hechas} of {total} today",
+  dias: "{n} days",
+  pin_de: "{nombre}'s PIN",
+  recordar: "Remember on this panel",
+  cancelar: "Cancel",
+  borrar: "Delete",
+  error: "Could not mark the chore",
+  hijo_no_encontrado: "{hijo} not found.",
+  titulo: "Title",
+  hijos: "Children (empty: all)",
+  hijo: "Child",
+  mostrar_saldos: "Show balances",
+  mostrar_rachas: "Show streaks",
+  pictogramas: "Pictogram size",
+  panel: "Name of this panel (to remember the PIN)",
+};
+
+export function idioma(hass: HomeAssistant | undefined): "es" | "en" {
+  const l = hass?.locale?.language ?? hass?.language ?? "es";
+  return l.startsWith("es") ? "es" : "en";
+}
+
+export function t(hass: HomeAssistant | undefined, clave: Clave, datos: Record<string, string | number> = {}): string {
+  const plantilla = (idioma(hass) === "es" ? ES : EN)[clave];
+  return plantilla.replace(/\{(\w+)\}/g, (_, k: string) => String(datos[k] ?? ""));
+}
+
+/** "jueves 13" a partir del día de la familia (AAAA-MM-DD). */
+export function nombreDia(hass: HomeAssistant | undefined, dia: string | null): string {
+  if (dia === null) return "";
+  const fecha = new Date(`${dia}T12:00:00Z`);
+  return new Intl.DateTimeFormat(idioma(hass), { weekday: "long", day: "numeric", timeZone: "UTC" }).format(fecha);
+}

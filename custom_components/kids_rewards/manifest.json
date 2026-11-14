@@ -1,9 +1,14 @@
 {
   "domain": "kids_rewards",
   "name": "Kids Rewards",
+  "after_dependencies": [
+    "frontend"
+  ],
   "codeowners": [],
   "config_flow": true,
-  "dependencies": ["http"],
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/RafaZafra/kids-rewards-ha",
   "integration_type": "service",
   "iot_class": "cloud_polling",

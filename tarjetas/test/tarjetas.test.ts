@@ -1,0 +1,93 @@
+import { beforeEach, describe, expect, it } from "vitest";
+
+import "../src/index";
+import type { TarjetaHijo } from "../src/tarjeta-hijo";
+import type { TarjetaPanel } from "../src/tarjeta-panel";
+import { hassFalso } from "./hass";
+
+const esperar = async (el: { updateComplete: Promise<unknown> }) => {
+  await el.updateComplete;
+  await new Promise((r) => setTimeout(r, 0));
+  await el.updateComplete;
+};
+
+async function panel(hass = hassFalso().hass, config: Record<string, unknown> = {}) {
+  const el = document.createElement("kids-rewards-panel-card") as TarjetaPanel;
+  el.setConfig({ type: "custom:kids-rewards-panel-card", ...config });
+  el.hass = hass;
+  document.body.appendChild(el);
+  await esperar(el);
+  return el;
+}
+
+beforeEach(() => {
+  document.body.innerHTML = "";
+  localStorage.clear();
+});
+
+describe("kids-rewards-panel-card", () => {
+  it("pinta una columna por hijo con saldos, racha y tareas", async () => {
+    const el = await panel();
+    const raiz = el.shadowRoot!;
+
+    expect([...raiz.querySelectorAll(".columna .nombre")].map((n) => n.textContent)).toEqual(["Lucía", "Pablo"]);
+    expect(raiz.querySelector(".columna .resumen")!.textContent).toBe("★ 128 · 45 min · 🔥 6");
+    expect(raiz.querySelectorAll(".marca.hecha")).toHaveLength(2);
+    expect(raiz.querySelector(".dia")!.textContent).toBe("jueves 12");
+  });
+
+  it("pulsar Marcar llama al servicio", async () => {
+    const { hass, sendMessagePromise } = hassFalso();
+    const el = await panel(hass, { hijos: ["Lucía"] });
+
+    el.shadowRoot!.querySelector<HTMLButtonElement>("button.marcar")!.click();
+    await esperar(el);
+
+    expect(sendMessagePromise).toHaveBeenCalledTimes(1);
+    expect(sendMessagePromise.mock.calls[0][0].service_data).toEqual({ hijo_id: "id-lucia", asignacion_id: "a-bano-lucia" });
+  });
+
+  it("con PIN abre el teclado y, con 4 dígitos, marca con el PIN", async () => {
+    const { hass, sendMessagePromise } = hassFalso();
+    const el = await panel(hass, { hijos: ["Pablo"] });
+
+    el.shadowRoot!.querySelector<HTMLButtonElement>("button.marcar")!.click();
+    await esperar(el);
+    const teclado = el.shadowRoot!.querySelector("kr-teclado-pin") as HTMLElement & { updateComplete: Promise<unknown> };
+    expect(teclado).not.toBeNull();
+    expect(sendMessagePromise).not.toHaveBeenCalled();
+
+    await teclado.updateComplete;
+    const teclas = [...teclado.shadowRoot!.querySelectorAll<HTMLButtonElement>("button.tecla")];
+    for (const d of ["1", "2", "3", "4"]) teclas.find((b) => b.textContent!.trim() === d)!.click();
+    await esperar(el);
+
+    expect(sendMessagePromise.mock.calls[0][0].service_data).toMatchObject({ hijo_id: "id-pablo", pin: "1234", recordar_pin: true });
+    expect(el.shadowRoot!.querySelector("kr-teclado-pin")).toBeNull();
+  });
+
+  it("muestra el error de la API en la columna del hijo", async () => {
+    const { hass } = hassFalso(async () => {
+      throw { translation_placeholders: { codigo: "ya_marcado", detalle: "Ya estaba marcada." } };
+    });
+    const el = await panel(hass, { hijos: ["Lucía"] });
+
+    el.shadowRoot!.querySelector<HTMLButtonElement>("button.marcar")!.click();
+    await esperar(el);
+
+    expect(el.shadowRoot!.querySelector(".error")!.textContent).toBe("Ya estaba marcada.");
+  });
+});
+
+describe("kids-rewards-hijo-card", () => {
+  it("resume saldos, racha y progreso de hoy", async () => {
+    const el = document.createElement("kids-rewards-hijo-card") as TarjetaHijo;
+    el.setConfig({ type: "custom:kids-rewards-hijo-card", hijo: "lucía" });
+    el.hass = hassFalso().hass;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const textos = [...el.shadowRoot!.querySelectorAll(".resumen")].map((n) => n.textContent!.trim());
+    expect(textos).toEqual(["★ 128 · 45 min · 🔥 6", "1 de 2 hoy"]);
+  });
+});

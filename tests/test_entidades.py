@@ -75,3 +75,13 @@ async def test_desmarcar_desde_la_lista_no_se_puede(hass: HomeAssistant, entrada
         await hass.services.async_call(
             "todo", "update_item", {"item": "Baño", "status": "needs_action"}, target={"entity_id": "todo.lucia"}, blocking=True
         )
+
+
+async def test_sirve_el_javascript_de_las_tarjetas(hass: HomeAssistant, entrada, aioclient_mock, hoy, hass_client) -> None:
+    await cargar(hass, entrada, aioclient_mock, hoy)
+    cliente = await hass_client()
+
+    respuesta = await cliente.get("/kids_rewards/kids-rewards-cards.js")
+
+    assert respuesta.status == 200
+    assert "kids-rewards-panel-card" in await respuesta.text()

@@ -1,0 +1,129 @@
+/**
+ * Los hijos de la familia a partir de las entidades de la integración
+ * (sensor.<hijo>_tareas_hoy, saldos y rachas): cada entidad lleva hijo_id.
+ */
+
+import type { HomeAssistant } from "./ha";
+
+export type EstadoTarea = "aprobado" | "pendiente" | null;
+
+export interface Tarea {
+  asignacion_id: string;
+  nombre: string;
+  pictograma: string | null;
+  valor: number | null;
+  estado: EstadoTarea;
+}
+
+export interface Saldo {
+  entity_id: string;
+  nombre: string;
+  valor: number;
+  unidad: string | null;
+  clase: string;
+}
+
+export interface Racha {
+  entity_id: string;
+  nombre: string;
+  tipo: string;
+  longitud: number;
+  umbral: number | null;
+}
+
+export interface Hijo {
+  id: string;
+  entity_id: string;
+  nombre: string;
+  avatar: string | null;
+  pin_activo: boolean;
+  orden: number;
+  dia: string | null;
+  tareas: Tarea[];
+  saldos: Saldo[];
+  rachas: Racha[];
+}
+
+const DOMINIO = "kids_rewards";
+
+function esDeLaIntegracion(hass: HomeAssistant, entityId: string): boolean {
+  const registro = hass.entities?.[entityId];
+  // Sin registro (pruebas o versiones antiguas) se fía de los atributos.
+  return registro === undefined || registro.platform === DOMINIO;
+}
+
+const texto = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
+const numero = (v: unknown): number | null => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
+
+/** Todos los hijos, en el orden de la familia. */
+export function hijosDe(hass: HomeAssistant): Hijo[] {
+  const hijos = new Map<string, Hijo>();
+  const saldos: Array<[string, Saldo]> = [];
+  const rachas: Array<[string, Racha]> = [];
+
+  for (const [entityId, e] of Object.entries(hass.states)) {
+    if (!entityId.startsWith("sensor.") || !esDeLaIntegracion(hass, entityId)) continue;
+    const a = e.attributes;
+    const hijoId = texto(a.hijo_id);
+    if (hijoId === null) continue;
+    if (Array.isArray(a.tareas)) {
+      hijos.set(hijoId, {
+        id: hijoId,
+        entity_id: entityId,
+        nombre: texto(a.nombre) ?? texto(a.friendly_name) ?? "",
+        avatar: texto(a.avatar),
+        pin_activo: a.pin_activo === true,
+        orden: numero(a.orden) ?? 0,
+        dia: texto(a.dia),
+        tareas: (a.tareas as Array<Record<string, unknown>>).map((t) => ({
+          asignacion_id: String(t.asignacion_id),
+          nombre: String(t.nombre),
+          pictograma: texto(t.pictograma),
+          valor: numero(t.valor),
+          estado: (t.estado === "aprobado" || t.estado === "pendiente" ? t.estado : null) as EstadoTarea,
+        })),
+        saldos: [],
+        rachas: [],
+      });
+    } else if (texto(a.metrica_id) !== null && e.state !== "unavailable") {
+      saldos.push([hijoId, {
+        entity_id: entityId,
+        nombre: texto(a.nombre) ?? "",
+        valor: numero(e.state) ?? 0,
+        unidad: texto(a.unit_of_measurement),
+        clase: texto(a.clase) ?? "",
+      }]);
+    } else if (texto(a.regla_id) !== null && e.state !== "unavailable") {
+      rachas.push([hijoId, {
+        entity_id: entityId,
+        nombre: texto(a.nombre) ?? "",
+        tipo: texto(a.tipo) ?? "racha",
+        longitud: numero(e.state) ?? 0,
+        umbral: numero(a.umbral),
+      }]);
+    }
+  }
+  for (const [hijoId, s] of saldos) hijos.get(hijoId)?.saldos.push(s);
+  for (const [hijoId, r] of rachas) hijos.get(hijoId)?.rachas.push(r);
+
+  return [...hijos.values()].sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre));
+}
+
+/** Los hijos que pide la tarjeta (por nombre o hijo_id), o todos. */
+export function filtrar(hijos: Hijo[], cuales: unknown): Hijo[] {
+  if (!Array.isArray(cuales) || cuales.length === 0) return hijos;
+  const pedidos = cuales.map((c) => String(c).toLocaleLowerCase());
+  return hijos.filter((h) => pedidos.includes(h.id.toLocaleLowerCase()) || pedidos.includes(h.nombre.toLocaleLowerCase()));
+}
+
+/** La racha que se muestra junto al nombre: la más larga de las de tipo racha. */
+export function rachaPrincipal(hijo: Hijo): Racha | null {
+  const deRacha = hijo.rachas.filter((r) => r.tipo === "racha");
+  return deRacha.reduce<Racha | null>((max, r) => (max === null || r.longitud > max.longitud ? r : max), null);
+}
+
+/** Un avatar corto (un emoji) se muestra tal cual; si no, la inicial del nombre. */
+export function avatar(hijo: Hijo): string {
+  const a = hijo.avatar;
+  return a !== null && [...a].length <= 2 ? a : (hijo.nombre[0] ?? "?").toLocaleUpperCase();
+}
