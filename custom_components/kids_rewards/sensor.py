@@ -33,7 +33,7 @@ class SensorSaldo(EntidadHijo, SensorEntity):
     _attr_state_class = SensorStateClass.TOTAL
 
     def __init__(self, coordinador: CoordinadorHoy, hijo: dict[str, Any], saldo: dict[str, Any]) -> None:
-        super().__init__(coordinador, hijo, f"saldo_{saldo['metrica_id']}")
+        super().__init__(coordinador, hijo, f"saldo_{saldo['metrica_id']}", saldo.get("nombre_visible") or saldo.get("nombre"))
         self.metrica_id: str = saldo["metrica_id"]
         self._attr_name = saldo.get("nombre_visible") or saldo.get("nombre")
         self._attr_native_unit_of_measurement = saldo.get("unidad")
@@ -66,7 +66,7 @@ class SensorTareasHoy(EntidadHijo, SensorEntity):
     _attr_icon = "mdi:clipboard-check-outline"
 
     def __init__(self, coordinador: CoordinadorHoy, hijo: dict[str, Any]) -> None:
-        super().__init__(coordinador, hijo, "tareas_hoy")
+        super().__init__(coordinador, hijo, "tareas_hoy", "tareas_hoy")
 
     @property
     def native_value(self) -> int | None:
@@ -105,7 +105,7 @@ class SensorRacha(EntidadHijo, SensorEntity):
     _attr_icon = "mdi:fire"
 
     def __init__(self, coordinador: CoordinadorHoy, hijo: dict[str, Any], racha: dict[str, Any]) -> None:
-        super().__init__(coordinador, hijo, f"racha_{racha['regla_id']}")
+        super().__init__(coordinador, hijo, f"racha_{racha['regla_id']}", f"racha_{racha['nombre']}")
         self.regla_id: str = racha["regla_id"]
         self._attr_translation_key = "racha" if racha.get("tipo") == "racha" else "penalizacion"
         self._attr_translation_placeholders = {"regla": racha["nombre"]}

@@ -37,15 +37,13 @@ async def test_marcar_tarea_llama_a_la_api_con_idempotency_key_y_devuelve_el_pin
     await cargar(hass, entrada, aioclient_mock, hoy)
     aioclient_mock.post(RUTA_MARCAR, json={"id": "c1", "estado": "aprobado", "pin_recordado": "kr_pr_x"}, status=201)
 
-    respuesta = await hass.services.async_call(
-        DOMAIN, "marcar_tarea",
-        {"hijo_id": LUCIA, "asignacion_id": CAMA, "pin": "1234", "recordar_pin": True, "descripcion_dispositivo": "Panel cocina"},
-        blocking=True, return_response=True,
-    )
+    datos = {"hijo_id": LUCIA, "asignacion_id": CAMA, "pin": "1234", "recordar_pin": True, "descripcion_dispositivo": "Panel cocina"}
+
+    respuesta = await hass.services.async_call(DOMAIN, "marcar_tarea", datos, blocking=True, return_response=True)
 
     assert respuesta == {"completado_id": "c1", "estado": "aprobado", "pin_recordado": "kr_pr_x"}
     llamada = next(c for c in aioclient_mock.mock_calls if c[0] == "POST")
-    assert llamada[2] == {"asignacion_id": CAMA, "hijo_id": LUCIA, "pin": "1234", "recordar_pin": True, "descripcion_dispositivo": "Panel cocina"}
+    assert llamada[2] == {"asignacion_id": CAMA, **{k: v for k, v in datos.items() if k != "asignacion_id"}}
     assert llamada[3]["Idempotency-Key"]
 
 

@@ -48,9 +48,12 @@ async def marcar(hass: HomeAssistant, datos: dict[str, Any]) -> dict[str, Any]:
             descripcion_dispositivo=datos.get("descripcion_dispositivo"),
         )
     except ErrorApi as e:
-        # El código estable (pin_incorrecto, pin_bloqueado, pin_recordado_invalido, ya_marcado…) llega a la tarjeta para que decida qué mostrar.
+        # El código estable (pin_incorrecto, pin_bloqueado, pin_recordado_invalido, ya_marcado…)
+        # llega a la tarjeta para que decida qué mostrar.
         raise HomeAssistantError(
-            translation_domain=DOMAIN, translation_key="error_api", translation_placeholders={"codigo": e.codigo, "detalle": e.detalle}
+            translation_domain=DOMAIN,
+            translation_key="error_api",
+            translation_placeholders={"codigo": e.codigo, "detalle": e.detalle},
         ) from e
     except ErrorConexion as e:
         raise HomeAssistantError(translation_domain=DOMAIN, translation_key="sin_conexion") from e

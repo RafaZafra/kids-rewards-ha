@@ -9,6 +9,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import slugify
 
 from .const import DOMAIN
 from .coordinator import CoordinadorHoy
@@ -19,7 +20,8 @@ class EntidadHijo(CoordinatorEntity[CoordinadorHoy]):
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinador: CoordinadorHoy, hijo: dict[str, Any], clave: str) -> None:
+    def __init__(self, coordinador: CoordinadorHoy, hijo: dict[str, Any], clave: str, objeto: str | None = None) -> None:
+        """objeto: final del entity_id, fijo en cualquier idioma (sensor.lucia_tareas_hoy); el nombre visible sí se traduce."""
         super().__init__(coordinador)
         self.hijo_id: str = hijo["id"]
         self._attr_unique_id = f"{coordinador.familia_id}_{hijo['id']}_{clave}"
@@ -29,6 +31,10 @@ class EntidadHijo(CoordinatorEntity[CoordinadorHoy]):
             manufacturer="Kids Rewards",
             model="Hijo",
         )
+        if objeto is not None:
+            self.entity_id = f"{self._dominio}.{slugify(hijo['nombre'])}_{slugify(objeto)}"
+
+    _dominio = "sensor"
 
     @property
     def datos_hijo(self) -> dict[str, Any] | None:

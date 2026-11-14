@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json as jsonlib
 import uuid
 from typing import Any
 
@@ -97,10 +98,15 @@ class ApiKidsRewards:
             ) as r:
                 if r.status == 304:
                     return None
-                cuerpo = await r.json(content_type=None) if r.content_length != 0 else {}
+                texto = await r.text()
+                try:
+                    cuerpo = jsonlib.loads(texto) if texto else {}
+                except ValueError:
+                    cuerpo = {}
                 if r.status >= 400:
                     cuerpo = cuerpo if isinstance(cuerpo, dict) else {}
-                    clase = ErrorAutenticacion if r.status == 401 or cuerpo.get("codigo") == "sin_permiso" and ruta == "token" else ErrorApi
+                    sin_permiso_token = cuerpo.get("codigo") == "sin_permiso" and ruta == "token"
+                    clase = ErrorAutenticacion if r.status == 401 or sin_permiso_token else ErrorApi
                     raise clase(r.status, str(cuerpo.get("codigo", "error")), str(cuerpo.get("detail", "")), cuerpo)
                 return (cuerpo, r.headers.get("ETag")) if con_respuesta else cuerpo
         except (aiohttp.ClientError, TimeoutError) as e:
