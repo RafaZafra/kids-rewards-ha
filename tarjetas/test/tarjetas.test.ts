@@ -76,6 +76,12 @@ describe("kids-rewards-panel-card", () => {
     expect(sendMessagePromise).not.toHaveBeenCalled();
   });
 
+  it("las hechas bajan al final, salvo que el panel diga otra cosa (D75)", async () => {
+    const nombres = (el: TarjetaPanel) => [...el.shadowRoot!.querySelectorAll(".columna")][0].querySelectorAll(".nombre-tarea");
+    expect([...nombres(await panel())].map((n) => n.textContent)).toEqual(["Baño", "Cama"]);
+    expect([...nombres(await panel(hassFalso().hass, { hechas_abajo: false }))].map((n) => n.textContent)).toEqual(["Cama", "Baño"]);
+  });
+
   it("pulsar Hecho llama al servicio", async () => {
     const { hass, sendMessagePromise } = hassFalso();
     const el = await panel(hass, { hijos: ["Lucía"] });

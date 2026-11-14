@@ -20,7 +20,14 @@ interface ConfigPanel extends ConfigTarjeta {
   mostrar_saldos?: boolean;
   mostrar_rachas?: boolean;
   pictogramas?: "normal" | "grande";
+  /** Las tareas hechas bajan al final; si no, todas en el orden de la familia (D75). */
+  hechas_abajo?: boolean;
   panel?: string;
+}
+
+/** Las tareas en el orden de la familia y, si se pide, las hechas al final (sin cambiar el orden entre ellas). */
+export function ordenarTareas(tareas: Tarea[], hechasAbajo: boolean): Tarea[] {
+  return hechasAbajo ? [...tareas.filter((t) => t.estado === null), ...tareas.filter((t) => t.estado !== null)] : tareas;
 }
 
 type Accion = "marcar" | "desmarcar";
@@ -71,6 +78,7 @@ export class TarjetaPanel extends LitElement {
         { name: "mostrar_saldos", selector: { boolean: {} } },
         { name: "mostrar_rachas", selector: { boolean: {} } },
         { name: "pictogramas", selector: { select: { options: ["normal", "grande"], mode: "dropdown" } } },
+        { name: "hechas_abajo", selector: { boolean: {} } },
         { name: "panel", selector: { text: {} } },
       ],
       computeLabel: (s: { name: string }) => t(undefined, s.name as Parameters<typeof t>[1]),
@@ -78,7 +86,7 @@ export class TarjetaPanel extends LitElement {
   }
 
   setConfig(config: ConfigPanel): void {
-    this._config = { mostrar_saldos: true, mostrar_rachas: true, pictogramas: "normal", ...config };
+    this._config = { mostrar_saldos: true, mostrar_rachas: true, pictogramas: "normal", hechas_abajo: true, ...config };
   }
 
   getCardSize(): number {
@@ -188,7 +196,7 @@ export class TarjetaPanel extends LitElement {
           ${dia !== null ? html`<span class="dia">${dia}</span>` : nothing}
         </div>
         ${hijo.tareas.length === 0 ? html`<p class="vacio">${t(this.hass, "sin_tareas")}</p>` : nothing}
-        ${hijo.tareas.map((tarea) => this.fila(hijo, tarea))}
+        ${ordenarTareas(hijo.tareas, this._config.hechas_abajo !== false).map((tarea) => this.fila(hijo, tarea))}
         ${error ? html`<p class="error" role="alert">${error}</p>` : nothing}
       </section>
     `;

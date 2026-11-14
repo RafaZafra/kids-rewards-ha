@@ -51,6 +51,7 @@ hijos: [Lucía, Pablo]        # opcional: por defecto, todos
 mostrar_saldos: true
 mostrar_rachas: true
 pictogramas: grande          # normal o grande
+hechas_abajo: true           # las hechas, al final; false: todas en el orden de la familia
 panel: Tablet de la cocina   # nombre con el que el panel recuerda el PIN
 ```
 

@@ -28,6 +28,7 @@ const ES = {
   mostrar_saldos: "Mostrar saldos",
   mostrar_rachas: "Mostrar rachas",
   pictogramas: "Tamaño de los pictogramas",
+  hechas_abajo: "Las tareas hechas, al final",
   panel: "Nombre de este panel (para recordar el PIN)",
 };
 
@@ -58,6 +59,7 @@ const EN: Record<Clave, string> = {
   mostrar_saldos: "Show balances",
   mostrar_rachas: "Show streaks",
   pictogramas: "Pictogram size",
+  hechas_abajo: "Move done chores to the end",
   panel: "Name of this panel (to remember the PIN)",
 };
 
