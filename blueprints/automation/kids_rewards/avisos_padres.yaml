@@ -1,0 +1,135 @@
+blueprint:
+  name: Kids Rewards — avisos a un padre
+  description: >-
+    Avisa en el móvil a un padre de las tareas que esperan su verificación (RF-AVI-01).
+    Al momento, con cada tarea marcada, o con un resumen del día. Mientras quede algo
+    por verificar, recuerda cada pocas horas, nunca en las horas de silencio: el primer
+    recordatorio de la mañana agrupa lo que llegó de noche. Crea una automatización por padre.
+  domain: automation
+  source_url: https://github.com/RafaZafra/kids-rewards-ha/blob/main/blueprints/automation/kids_rewards/avisos_padres.yaml
+  input:
+    movil:
+      name: Móvil del padre
+      description: Dispositivo con la app de Home Assistant.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    por_verificar:
+      name: Sensor «Por verificar»
+      description: El de la familia (sensor.<familia>_por_verificar).
+      selector:
+        entity:
+          filter:
+            - integration: kids_rewards
+              domain: sensor
+    modo:
+      name: Cuándo avisar
+      default: al_momento
+      selector:
+        select:
+          options:
+            - label: Al momento, con cada tarea marcada
+              value: al_momento
+            - label: Un resumen al día
+              value: resumen_diario
+    hora_resumen:
+      name: Hora del resumen
+      description: Solo con «Un resumen al día».
+      default: "20:00:00"
+      selector:
+        time: {}
+    cada_horas:
+      name: Recordar cada (horas)
+      description: Mientras quede algo por verificar. 0 = no recordar.
+      default: 6
+      selector:
+        number:
+          min: 0
+          max: 12
+          unit_of_measurement: h
+    silencio_desde:
+      name: Silencio desde
+      default: "22:00:00"
+      selector:
+        time: {}
+    silencio_hasta:
+      name: Silencio hasta
+      description: A esta hora llega el primer recordatorio del día, con todo lo pendiente.
+      default: "08:00:00"
+      selector:
+        time: {}
+
+mode: queued
+max: 20
+
+variables:
+  sensor: !input por_verificar
+  modo: !input modo
+  cada_horas: !input cada_horas
+  hasta: !input silencio_hasta
+  pendientes: "{{ state_attr(sensor, 'pendientes') or [] }}"
+  # Una línea por tarea («Lucía · Cama», con el día si no es hoy), como mucho 8.
+  lista: >-
+    {% for p in pendientes[:8] %}{{ p.hijo }} · {{ p.tarea }}{{ '' if p.dia == state_attr(sensor, 'dia') else ' ('
+    ~ p.dia[8:10] ~ '/' ~ p.dia[5:7] ~ ')' }}{{ '\n' if not loop.last }}{% endfor %}{{ '\n…y ' ~ (pendientes | count - 8)
+    ~ ' más' if pendientes | count > 8 }}
+
+triggers:
+  - trigger: event
+    event_type: kids_rewards_verificacion_pendiente
+    id: nueva
+  - trigger: time
+    at: !input hora_resumen
+    id: resumen
+  - trigger: time_pattern
+    minutes: 0
+    id: recordatorio
+
+conditions:
+  - condition: time
+    after: !input silencio_hasta
+    before: !input silencio_desde
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: nueva
+          - condition: template
+            value_template: "{{ modo == 'al_momento' }}"
+        sequence:
+          - device_id: !input movil
+            domain: mobile_app
+            type: notify
+            title: Tarea por verificar
+            message: >-
+              {{ trigger.event.data.hijo }} ha hecho «{{ trigger.event.data.tarea }}».
+              {% if pendientes | count > 1 %}Tienes {{ pendientes | count }} por verificar.{% endif %}
+      - conditions:
+          - condition: trigger
+            id: resumen
+          - condition: template
+            value_template: "{{ modo == 'resumen_diario' }}"
+        sequence:
+          - device_id: !input movil
+            domain: mobile_app
+            type: notify
+            title: Resumen de hoy
+            message: |-
+              Tareas hechas: {{ state_attr(sensor, 'hechas_hoy') }} de {{ state_attr(sensor, 'total_hoy') }}.
+              {% if pendientes %}Por verificar ({{ pendientes | count }}):
+              {{ lista }}{% else %}Nada por verificar.{% endif %}
+      - conditions:
+          - condition: trigger
+            id: recordatorio
+          - condition: template
+            value_template: >-
+              {% set desde_fin = (now().hour - (hasta[:2] | int)) % 24 %}
+              {{ pendientes | count > 0 and cada_horas | int > 0 and desde_fin % (cada_horas | int) == 0 }}
+        sequence:
+          - device_id: !input movil
+            domain: mobile_app
+            type: notify
+            title: "Por verificar: {{ pendientes | count }}"
+            message: "{{ lista }}"

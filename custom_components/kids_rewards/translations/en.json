@@ -48,6 +48,9 @@
       },
       "penalizacion": {
         "name": "Missed {regla}"
+      },
+      "por_verificar": {
+        "name": "Awaiting review"
       }
     }
   },

@@ -11,7 +11,15 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import ApiKidsRewards, ErrorApi, ErrorConexion
-from .const import CONF_FAMILIA_ID, CONF_INTERVALO, DOMAIN, INTERVALO_POR_DEFECTO, intervalo
+from .const import (
+    CONF_FAMILIA_ID,
+    CONF_INTERVALO,
+    DOMAIN,
+    EVENTO_TAREA_MARCADA,
+    EVENTO_VERIFICACION_PENDIENTE,
+    INTERVALO_POR_DEFECTO,
+    intervalo,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,7 +53,55 @@ class CoordinadorHoy(DataUpdateCoordinator[dict[str, Any]]):
             raise UpdateFailed(str(e)) from e
         if datos is None:
             return self.data
+        if self.data is not None:
+            self._lanzar_eventos(self.data, datos)
         return datos
+
+    def _lanzar_eventos(self, antes: dict[str, Any], ahora: dict[str, Any]) -> None:
+        """Compara dos respuestas de /hoy. En la primera carga no hay nada con qué comparar y no se lanza nada.
+
+        Los eventos salen después de guardar los datos nuevos: quien los escuche ya ve los sensores al día.
+        """
+        eventos: list[tuple[str, dict[str, Any]]] = []
+        nombres = {h["id"]: h["nombre"] for h in ahora.get("hijos", [])}
+        mismo_dia = antes.get("dia") == ahora.get("dia")
+        marcadas_antes = {
+            (h["id"], t["asignacion_id"]) for h in antes.get("hijos", []) for t in h.get("tareas", []) if t.get("completado")
+        }
+        for hijo in ahora.get("hijos", []):
+            for tarea in hijo.get("tareas", []):
+                completado = tarea.get("completado")
+                if completado and (not mismo_dia or (hijo["id"], tarea["asignacion_id"]) not in marcadas_antes):
+                    eventos.append((
+                        EVENTO_TAREA_MARCADA,
+                        {
+                            "familia_id": self.familia_id,
+                            "hijo_id": hijo["id"],
+                            "hijo": hijo["nombre"],
+                            "asignacion_id": tarea["asignacion_id"],
+                            "tarea": tarea["nombre"],
+                            "valor": tarea.get("valor"),
+                            "estado": completado.get("estado"),
+                        },
+                    ))
+        pendientes_antes = {p["id"] for p in antes.get("por_verificar", [])}
+        for pendiente in ahora.get("por_verificar", []):
+            if pendiente["id"] not in pendientes_antes:
+                eventos.append((
+                    EVENTO_VERIFICACION_PENDIENTE,
+                    {
+                        "familia_id": self.familia_id,
+                        "completado_id": pendiente["id"],
+                        "hijo_id": pendiente["hijo_id"],
+                        "hijo": nombres.get(pendiente["hijo_id"], ""),
+                        "tarea": pendiente["tarea_nombre"],
+                        "dia": pendiente["dia"],
+                        "valor": pendiente.get("valor"),
+                    },
+                ))
+        for evento, datos in eventos:
+            # call_soon: corre después de que el coordinador guarde los datos y avise a las entidades.
+            self.hass.loop.call_soon(self.hass.bus.async_fire, evento, datos)
 
     def hijo(self, hijo_id: str) -> dict[str, Any] | None:
         """Los datos de hoy de un hijo, o None si ya no está."""

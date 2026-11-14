@@ -15,7 +15,28 @@ Por cada hijo, un dispositivo con:
 | `sensor.<hijo>_racha_<regla>` | Longitud de cada racha |
 | `todo.<hijo>` | Las tareas de hoy, para la tarjeta de tareas estándar. Marcar un elemento marca la tarea |
 
-Y el servicio `kids_rewards.marcar_tarea` (`hijo_id`, `asignacion_id` y, si el hijo tiene PIN, `pin` o `pin_recordado`). Devuelve el estado del completado y, con `recordar_pin`, la credencial para no volver a pedir el PIN en ese panel.
+Y, para toda la familia, `sensor.<familia>_por_verificar`: cuántas tareas esperan la verificación de un padre, de cualquier día. Los atributos llevan la lista (`pendientes`, con el hijo, la tarea y el día) y las tareas hechas hoy (`hechas_hoy` de `total_hoy`).
+
+El servicio `kids_rewards.marcar_tarea` (`hijo_id`, `asignacion_id` y, si el hijo tiene PIN, `pin` o `pin_recordado`). Devuelve el estado del completado y, con `recordar_pin`, la credencial para no volver a pedir el PIN en ese panel.
+
+### Eventos
+
+Para automatizaciones: cuando la integración ve algo nuevo entre dos consultas a la API, lanza
+
+- `kids_rewards_tarea_marcada`: un hijo ha marcado una tarea de hoy (`hijo_id`, `hijo`, `asignacion_id`, `tarea`, `valor` y `estado`: `aprobado` o `pendiente`).
+- `kids_rewards_verificacion_pendiente`: hay una tarea nueva por verificar (`completado_id`, `hijo_id`, `hijo`, `tarea`, `dia` y `valor`).
+
+Al arrancar no se lanza nada: no hay con qué comparar. Cuando llega el evento, los sensores ya están al día.
+
+## Avisos a los padres
+
+El blueprint [`avisos_padres.yaml`](blueprints/automation/kids_rewards/avisos_padres.yaml) avisa en el móvil (app de Home Assistant) de lo que hay por verificar. Se crea una automatización por padre, con:
+
+- **Cuándo avisar**: al momento, con cada tarea por verificar, o un resumen del día a una hora (20:00 por defecto).
+- **Recordatorios**: mientras quede algo, cada 6 horas (o las que se elijan; 0 los desactiva), contando desde el fin del silencio.
+- **Horas de silencio**: de 22:00 a 08:00 por defecto no llega nada. El primer recordatorio de la mañana agrupa lo que se marcó de noche.
+
+Para importarlo: Ajustes → Automatizaciones → Blueprints → Importar, con la URL del archivo en GitHub, o copiándolo en `config/blueprints/automation/kids_rewards/`.
 
 ## Tarjetas
 

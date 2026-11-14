@@ -48,6 +48,9 @@
       },
       "penalizacion": {
         "name": "Sin hacer {regla}"
+      },
+      "por_verificar": {
+        "name": "Por verificar"
       }
     }
   },

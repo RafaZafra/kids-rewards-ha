@@ -14,6 +14,10 @@ INTERVALO_MAXIMO = 600
 
 SERVICIO_MARCAR = "marcar_tarea"
 
+# Eventos para automatizaciones (avisos a los padres, sonidos en el panel…).
+EVENTO_TAREA_MARCADA = "kids_rewards_tarea_marcada"
+EVENTO_VERIFICACION_PENDIENTE = "kids_rewards_verificacion_pendiente"
+
 
 def intervalo(segundos: int) -> timedelta:
     """Intervalo de consulta dentro de los límites."""

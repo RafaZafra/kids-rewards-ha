@@ -45,6 +45,9 @@ HOY: dict[str, Any] = {
             "rachas": [{"hijo_id": LUCIA, "regla_id": REGLA, "nombre": "Cama", "tipo": "racha", "periodicidad": "diaria",
                         "umbral": 7, "longitud": 6, "veces": 1, "dia_ultimo_contado": "2026-11-13"}],
         }
+    ],    "por_verificar": [
+        {"id": "c9", "hijo_id": LUCIA, "tarea_nombre": "Poner la mesa", "dia": "2026-11-13", "valor": 2,
+         "fecha_marcado": "2026-11-13T19:02:11.000Z"}
     ],
 }
 

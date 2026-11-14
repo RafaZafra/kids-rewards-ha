@@ -6,9 +6,13 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import slugify
 
+from .const import DOMAIN
 from .coordinator import CoordinadorHoy, KidsRewardsConfigEntry
 from .entidad import EntidadHijo, anadir_al_aparecer
 
@@ -24,7 +28,56 @@ async def async_setup_entry(hass: HomeAssistant, entrada: KidsRewardsConfigEntry
             entidades[f"{hijo['id']}_racha_{racha['regla_id']}"] = SensorRacha(coordinador, hijo, racha)
         return entidades
 
+    anadir([SensorPorVerificar(coordinador, entrada.title)])
     entrada.async_on_unload(anadir_al_aparecer(coordinador, anadir, crear))
+
+
+class SensorPorVerificar(CoordinatorEntity[CoordinadorHoy], SensorEntity):
+    """sensor.<familia>_por_verificar: completados pendientes de verificar, de cualquier día (RF-AVI-01).
+
+    Con sus atributos, una automatización avisa a los padres o les manda el resumen del día.
+    """
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "por_verificar"
+    _attr_icon = "mdi:account-clock"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinador: CoordinadorHoy, familia: str) -> None:
+        super().__init__(coordinador)
+        self._attr_unique_id = f"{coordinador.familia_id}_por_verificar"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, coordinador.familia_id)}, name=familia, manufacturer="Kids Rewards", model="Familia"
+        )
+        self.entity_id = f"sensor.{slugify(familia)}_por_verificar"
+
+    @property
+    def native_value(self) -> int:
+        return len((self.coordinator.data or {}).get("por_verificar", []))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        datos = self.coordinator.data or {}
+        hijos = datos.get("hijos", [])
+        nombres = {h["id"]: h["nombre"] for h in hijos}
+        tareas = [t for h in hijos for t in h.get("tareas", [])]
+        return {
+            "dia": datos.get("dia"),
+            "hechas_hoy": sum(1 for t in tareas if t.get("completado")),
+            "total_hoy": len(tareas),
+            "pendientes": [
+                {
+                    "completado_id": p["id"],
+                    "hijo_id": p["hijo_id"],
+                    "hijo": nombres.get(p["hijo_id"], ""),
+                    "tarea": p["tarea_nombre"],
+                    "dia": p["dia"],
+                    "valor": p.get("valor"),
+                    "fecha_marcado": p.get("fecha_marcado"),
+                }
+                for p in datos.get("por_verificar", [])
+            ],
+        }
 
 
 class SensorSaldo(EntidadHijo, SensorEntity):

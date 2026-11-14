@@ -3,8 +3,9 @@
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from pytest_homeassistant_custom_component.common import async_capture_events
 
-from custom_components.kids_rewards.const import DOMAIN
+from custom_components.kids_rewards.const import DOMAIN, EVENTO_TAREA_MARCADA, EVENTO_VERIFICACION_PENDIENTE
 
 from .conftest import CAMA, FAMILIA, LUCIA, URL
 
@@ -85,3 +86,54 @@ async def test_sirve_el_javascript_de_las_tarjetas(hass: HomeAssistant, entrada,
 
     assert respuesta.status == 200
     assert "kids-rewards-panel-card" in await respuesta.text()
+
+
+async def test_sensor_de_la_familia_con_lo_pendiente_de_verificar(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
+    await cargar(hass, entrada, aioclient_mock, hoy)
+
+    estado = hass.states.get("sensor.ejemplo_por_verificar")
+    assert estado.state == "1"
+    assert estado.attributes["hechas_hoy"] == 1
+    assert estado.attributes["total_hoy"] == 2
+    assert estado.attributes["pendientes"][0] == {
+        "completado_id": "c9",
+        "hijo_id": LUCIA,
+        "hijo": "Lucía",
+        "tarea": "Poner la mesa",
+        "dia": "2026-11-13",
+        "valor": 2,
+        "fecha_marcado": "2026-11-13T19:02:11.000Z",
+    }
+
+
+async def test_lanza_eventos_con_lo_nuevo_entre_dos_consultas(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
+    marcadas = async_capture_events(hass, EVENTO_TAREA_MARCADA)
+    pendientes = async_capture_events(hass, EVENTO_VERIFICACION_PENDIENTE)
+    await cargar(hass, entrada, aioclient_mock, hoy)
+    assert marcadas == [] and pendientes == []  # la primera carga no avisa de nada
+
+    hoy["hijos"][0]["tareas"][0]["completado"] = {"id": "c1", "estado": "pendiente"}
+    hoy["por_verificar"].append(
+        {"id": "c1", "hijo_id": LUCIA, "tarea_nombre": "Hacer la cama", "dia": "2026-11-14", "valor": 1,
+         "fecha_marcado": "2026-11-14T07:30:00.000Z"}
+    )
+    visto = []
+    hass.bus.async_listen(EVENTO_VERIFICACION_PENDIENTE, lambda _: visto.append(hass.states.get("sensor.ejemplo_por_verificar").state))
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(RUTA_HOY, json=hoy, headers={"ETag": '"v2"'})
+    await entrada.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    assert [e.data for e in marcadas] == [
+        {
+            "familia_id": FAMILIA,
+            "hijo_id": LUCIA,
+            "hijo": "Lucía",
+            "asignacion_id": CAMA,
+            "tarea": "Hacer la cama",
+            "valor": 1,
+            "estado": "pendiente",
+        }
+    ]
+    assert [(e.data["completado_id"], e.data["hijo"], e.data["dia"]) for e in pendientes] == [("c1", "Lucía", "2026-11-14")]
+    assert visto == ["2"]  # quien escucha el evento ya ve el sensor al día
