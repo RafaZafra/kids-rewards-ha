@@ -135,6 +135,13 @@ const AVATARES: Record<string, string> = {
   pollito: "🐥", chick: "🐥", ballena: "🐳", whale: "🐳", delfin: "🐬", dolphin: "🐬", abeja: "🐝", bee: "🐝",
   mariposa: "🦋", butterfly: "🦋", dinosaurio: "🦖", dinosaur: "🦖", caballo: "🐴", horse: "🐴",
   elefante: "🐘", elephant: "🐘", jirafa: "🦒", giraffe: "🦒",
+  futbol: "⚽", football: "⚽", soccer: "⚽", baloncesto: "🏀", basketball: "🏀", tenis: "🎾", tennis: "🎾",
+  beisbol: "⚾", baseball: "⚾", rugby: "🏉", voleibol: "🏐", volleyball: "🏐", patinete: "🛴", scooter: "🛴",
+  monopatin: "🛹", skateboard: "🛹", bicicleta: "🚲", bicycle: "🚲", bike: "🚲", coche: "🚗", car: "🚗",
+  coche_carreras: "🏎️", race_car: "🏎️", moto: "🏍️", motorcycle: "🏍️", cohete: "🚀", rocket: "🚀",
+  avion: "✈️", plane: "✈️", barco: "⛵", boat: "⛵", tren: "🚂", train: "🚂", guitarra: "🎸", guitar: "🎸",
+  estrella: "⭐", star: "⭐", arcoiris: "🌈", rainbow: "🌈", robot: "🤖", alien: "👽",
+  princesa: "👸", princess: "👸", superheroe: "🦸", superhero: "🦸",
 };
 
 /** «Oso panda» → «oso_panda»; «León» → «leon». */
