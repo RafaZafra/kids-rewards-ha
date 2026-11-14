@@ -31,7 +31,7 @@ describe("kids-rewards-panel-card", () => {
     const raiz = el.shadowRoot!;
 
     expect([...raiz.querySelectorAll(".columna .nombre")].map((n) => n.textContent)).toEqual(["Lucía", "Pablo"]);
-    expect(raiz.querySelector(".columna .resumen")!.textContent).toBe("★ 128 · 45 min · 🔥 6");
+    expect(raiz.querySelector(".columna .resumen")!.textContent).toBe("⭐ 128 · 45 min · 🔥 6");
     expect(raiz.querySelectorAll(".marca.hecha")).toHaveLength(2);
     expect(raiz.querySelector(".dia")!.textContent).toBe("jueves 12");
   });
@@ -134,6 +134,6 @@ describe("kids-rewards-hijo-card", () => {
     await el.updateComplete;
 
     const textos = [...el.shadowRoot!.querySelectorAll(".resumen")].map((n) => n.textContent!.trim());
-    expect(textos).toEqual(["★ 128 · 45 min · 🔥 6", "1 de 2 hoy"]);
+    expect(textos).toEqual(["⭐ 128 · 45 min · 🔥 6", "1 de 2 hoy"]);
   });
 });

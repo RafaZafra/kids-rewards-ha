@@ -43,7 +43,7 @@ interface PeticionPin {
 const SEGUNDOS_CONFIRMAR = 6;
 
 export function textoSaldo(s: Saldo): string {
-  return s.clase === "puntos" ? `★ ${s.valor}` : `${s.valor}${s.unidad ? ` ${s.unidad}` : ""}`;
+  return s.clase === "puntos" ? `⭐ ${s.valor}` : `${s.valor}${s.unidad ? ` ${s.unidad}` : ""}`;
 }
 
 export class TarjetaPanel extends LitElement {
