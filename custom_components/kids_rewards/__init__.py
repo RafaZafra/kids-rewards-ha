@@ -1,0 +1,47 @@
+"""Integración Kids Rewards: tareas, saldos y rachas de la familia (RF-HAS-05)."""
+
+from __future__ import annotations
+
+from homeassistant.const import CONF_TOKEN, CONF_URL, Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
+
+from .api import ApiKidsRewards
+from .const import DOMAIN
+from .coordinator import CoordinadorHoy, KidsRewardsConfigEntry
+from .servicios import registrar_servicios
+
+PLATAFORMAS = [Platform.SENSOR, Platform.TODO]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Los servicios son de la integración, no de cada entrada."""
+    registrar_servicios(hass)
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entrada: KidsRewardsConfigEntry) -> bool:
+    api = ApiKidsRewards(
+        async_get_clientsession(hass), entrada.data[CONF_URL], entrada.data[CONF_TOKEN], hass.config.language[:2]
+    )
+    coordinador = CoordinadorHoy(hass, entrada, api)
+    await coordinador.async_config_entry_first_refresh()
+    entrada.runtime_data = coordinador
+    entrada.async_on_unload(entrada.add_update_listener(_recargar))
+    await hass.config_entries.async_forward_entry_setups(entrada, PLATAFORMAS)
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entrada: KidsRewardsConfigEntry) -> bool:
+    return await hass.config_entries.async_unload_platforms(entrada, PLATAFORMAS)
+
+
+async def _recargar(hass: HomeAssistant, entrada: KidsRewardsConfigEntry) -> None:
+    await hass.config_entries.async_reload(entrada.entry_id)
+
+
+__all__ = ["DOMAIN"]

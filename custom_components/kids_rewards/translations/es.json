@@ -1,0 +1,106 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kids Rewards",
+        "description": "Crea un token de Home Assistant en la app de Kids Rewards (Configuración → Tokens) y pégalo aquí.",
+        "data": {
+          "url": "URL del servidor",
+          "token": "Token de Home Assistant"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nuevo token",
+        "description": "El token ha caducado o se ha revocado. Crea otro para la misma familia.",
+        "data": {
+          "token": "Token de Home Assistant"
+        }
+      }
+    },
+    "error": {
+      "token_invalido": "El token no es válido o no es de Home Assistant.",
+      "sin_conexion": "No se puede conectar con el servidor.",
+      "desconocido": "Error inesperado del servidor."
+    },
+    "abort": {
+      "already_configured": "Esta familia ya está configurada.",
+      "reauth_successful": "Token actualizado.",
+      "otra_familia": "Ese token es de otra familia."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones",
+        "data": {
+          "intervalo": "Segundos entre consultas"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "tareas_hoy": {
+        "name": "Tareas hoy"
+      },
+      "racha": {
+        "name": "Racha {regla}"
+      },
+      "penalizacion": {
+        "name": "Sin hacer {regla}"
+      }
+    }
+  },
+  "exceptions": {
+    "hijo_desconocido": {
+      "message": "Ese hijo no está en ninguna familia configurada."
+    },
+    "tarea_desconocida": {
+      "message": "Esa tarea no está entre las de hoy."
+    },
+    "pin_en_tarjeta": {
+      "message": "Este hijo tiene PIN: marca la tarea desde la tarjeta de Kids Rewards."
+    },
+    "sin_desmarcar": {
+      "message": "Una tarea marcada solo la puede desmarcar un padre desde la app."
+    },
+    "error_api": {
+      "message": "{detalle} ({codigo})"
+    },
+    "sin_conexion": {
+      "message": "No se puede conectar con el servidor de Kids Rewards."
+    }
+  },
+  "services": {
+    "marcar_tarea": {
+      "name": "Marcar tarea",
+      "description": "Marca como hecha una tarea de hoy de un hijo.",
+      "fields": {
+        "hijo_id": {
+          "name": "Hijo",
+          "description": "Identificador del hijo."
+        },
+        "asignacion_id": {
+          "name": "Asignación",
+          "description": "Identificador de la asignación de hoy."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "PIN de 4 dígitos, si el hijo lo tiene."
+        },
+        "pin_recordado": {
+          "name": "PIN recordado",
+          "description": "Credencial que el panel guardó la última vez."
+        },
+        "recordar_pin": {
+          "name": "Recordar el PIN",
+          "description": "Devuelve una credencial para no volver a pedir el PIN en este panel."
+        },
+        "descripcion_dispositivo": {
+          "name": "Panel",
+          "description": "Nombre del panel que recuerda el PIN."
+        }
+      }
+    }
+  }
+}

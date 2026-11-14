@@ -1,0 +1,106 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kids Rewards",
+        "description": "Create a Home Assistant token in the Kids Rewards app (Settings → Tokens) and paste it here.",
+        "data": {
+          "url": "Server URL",
+          "token": "Home Assistant token"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New token",
+        "description": "The token has expired or was revoked. Create another one for the same family.",
+        "data": {
+          "token": "Home Assistant token"
+        }
+      }
+    },
+    "error": {
+      "token_invalido": "The token is not valid or is not a Home Assistant token.",
+      "sin_conexion": "Cannot connect to the server.",
+      "desconocido": "Unexpected server error."
+    },
+    "abort": {
+      "already_configured": "This family is already configured.",
+      "reauth_successful": "Token updated.",
+      "otra_familia": "That token belongs to another family."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "intervalo": "Seconds between updates"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "tareas_hoy": {
+        "name": "Chores today"
+      },
+      "racha": {
+        "name": "Streak {regla}"
+      },
+      "penalizacion": {
+        "name": "Missed {regla}"
+      }
+    }
+  },
+  "exceptions": {
+    "hijo_desconocido": {
+      "message": "That child is not in any configured family."
+    },
+    "tarea_desconocida": {
+      "message": "That chore is not among today's chores."
+    },
+    "pin_en_tarjeta": {
+      "message": "This child has a PIN: mark the chore from the Kids Rewards card."
+    },
+    "sin_desmarcar": {
+      "message": "Only a parent can unmark a chore, from the app."
+    },
+    "error_api": {
+      "message": "{detalle} ({codigo})"
+    },
+    "sin_conexion": {
+      "message": "Cannot connect to the Kids Rewards server."
+    }
+  },
+  "services": {
+    "marcar_tarea": {
+      "name": "Mark chore",
+      "description": "Marks one of today's chores as done for a child.",
+      "fields": {
+        "hijo_id": {
+          "name": "Child",
+          "description": "Child identifier."
+        },
+        "asignacion_id": {
+          "name": "Assignment",
+          "description": "Identifier of today's assignment."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "4-digit PIN, if the child has one."
+        },
+        "pin_recordado": {
+          "name": "Remembered PIN",
+          "description": "Credential the panel saved last time."
+        },
+        "recordar_pin": {
+          "name": "Remember PIN",
+          "description": "Returns a credential so this panel does not ask for the PIN again."
+        },
+        "descripcion_dispositivo": {
+          "name": "Panel",
+          "description": "Name of the panel that remembers the PIN."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,79 @@
+"""Entidades, servicio marcar_tarea y lista de tareas (RF-HAS-05)."""
+
+import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+
+from custom_components.kids_rewards.const import DOMAIN
+
+from .conftest import CAMA, FAMILIA, LUCIA, URL
+
+RUTA_HOY = f"{URL}/api/v1/familias/{FAMILIA}/hoy"
+RUTA_MARCAR = f"{URL}/api/v1/familias/{FAMILIA}/completados"
+
+
+async def cargar(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
+    aioclient_mock.get(RUTA_HOY, json=hoy, headers={"ETag": '"v1"'})
+    entrada.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entrada.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_crea_los_sensores_y_la_lista_de_cada_hijo(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
+    await cargar(hass, entrada, aioclient_mock, hoy)
+
+    assert hass.states.get("sensor.lucia_estrellas").state == "128"
+    tareas = hass.states.get("sensor.lucia_tareas_hoy")
+    assert tareas.state == "1"
+    assert tareas.attributes["total"] == 2
+    assert tareas.attributes["tareas"][0]["asignacion_id"] == CAMA
+    assert hass.states.get("sensor.lucia_racha_cama").state == "6"
+    assert hass.states.get("todo.lucia").state == "1"  # tareas sin hacer
+
+
+async def test_marcar_tarea_llama_a_la_api_con_idempotency_key_y_devuelve_el_pin_recordado(
+    hass: HomeAssistant, entrada, aioclient_mock, hoy
+) -> None:
+    await cargar(hass, entrada, aioclient_mock, hoy)
+    aioclient_mock.post(RUTA_MARCAR, json={"id": "c1", "estado": "aprobado", "pin_recordado": "kr_pr_x"}, status=201)
+
+    respuesta = await hass.services.async_call(
+        DOMAIN, "marcar_tarea",
+        {"hijo_id": LUCIA, "asignacion_id": CAMA, "pin": "1234", "recordar_pin": True, "descripcion_dispositivo": "Panel cocina"},
+        blocking=True, return_response=True,
+    )
+
+    assert respuesta == {"completado_id": "c1", "estado": "aprobado", "pin_recordado": "kr_pr_x"}
+    llamada = next(c for c in aioclient_mock.mock_calls if c[0] == "POST")
+    assert llamada[2] == {"asignacion_id": CAMA, "hijo_id": LUCIA, "pin": "1234", "recordar_pin": True, "descripcion_dispositivo": "Panel cocina"}
+    assert llamada[3]["Idempotency-Key"]
+
+
+async def test_un_error_de_la_api_llega_con_su_codigo(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
+    await cargar(hass, entrada, aioclient_mock, hoy)
+    aioclient_mock.post(RUTA_MARCAR, status=422, json={"codigo": "pin_incorrecto", "detail": "PIN incorrecto"})
+
+    with pytest.raises(HomeAssistantError) as error:
+        await hass.services.async_call(DOMAIN, "marcar_tarea", {"hijo_id": LUCIA, "asignacion_id": CAMA, "pin": "0000"}, blocking=True)
+
+    assert error.value.translation_placeholders["codigo"] == "pin_incorrecto"
+
+
+async def test_completar_un_elemento_de_la_lista_marca_la_tarea(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
+    await cargar(hass, entrada, aioclient_mock, hoy)
+    aioclient_mock.post(RUTA_MARCAR, json={"id": "c1", "estado": "aprobado"}, status=201)
+
+    await hass.services.async_call(
+        "todo", "update_item", {"item": "Hacer la cama", "status": "completed"}, target={"entity_id": "todo.lucia"}, blocking=True
+    )
+
+    assert any(c[0] == "POST" for c in aioclient_mock.mock_calls)
+
+
+async def test_desmarcar_desde_la_lista_no_se_puede(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
+    await cargar(hass, entrada, aioclient_mock, hoy)
+
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "todo", "update_item", {"item": "Baño", "status": "needs_action"}, target={"entity_id": "todo.lucia"}, blocking=True
+        )

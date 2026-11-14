@@ -1,0 +1,130 @@
+"""Sensores de cada hijo: saldos, tareas de hoy y rachas (05-wireframes.md, entidades)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity import Entity
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from .coordinator import CoordinadorHoy, KidsRewardsConfigEntry
+from .entidad import EntidadHijo, anadir_al_aparecer
+
+
+async def async_setup_entry(hass: HomeAssistant, entrada: KidsRewardsConfigEntry, anadir: AddConfigEntryEntitiesCallback) -> None:
+    coordinador = entrada.runtime_data
+
+    def crear(hijo: dict[str, Any]) -> dict[str, Entity]:
+        entidades: dict[str, Entity] = {f"{hijo['id']}_tareas": SensorTareasHoy(coordinador, hijo)}
+        for saldo in hijo.get("saldos", []):
+            entidades[f"{hijo['id']}_saldo_{saldo['metrica_id']}"] = SensorSaldo(coordinador, hijo, saldo)
+        for racha in hijo.get("rachas", []):
+            entidades[f"{hijo['id']}_racha_{racha['regla_id']}"] = SensorRacha(coordinador, hijo, racha)
+        return entidades
+
+    entrada.async_on_unload(anadir_al_aparecer(coordinador, anadir, crear))
+
+
+class SensorSaldo(EntidadHijo, SensorEntity):
+    """sensor.<hijo>_<contador>: el saldo de una métrica. Los puntos llevan el nombre visible del hijo (D35)."""
+
+    _attr_state_class = SensorStateClass.TOTAL
+
+    def __init__(self, coordinador: CoordinadorHoy, hijo: dict[str, Any], saldo: dict[str, Any]) -> None:
+        super().__init__(coordinador, hijo, f"saldo_{saldo['metrica_id']}")
+        self.metrica_id: str = saldo["metrica_id"]
+        self._attr_name = saldo.get("nombre_visible") or saldo.get("nombre")
+        self._attr_native_unit_of_measurement = saldo.get("unidad")
+        self._attr_icon = "mdi:star-circle" if saldo.get("clase") == "puntos" else "mdi:counter"
+
+    @property
+    def _saldo(self) -> dict[str, Any] | None:
+        hijo = self.datos_hijo or {}
+        return next((s for s in hijo.get("saldos", []) if s["metrica_id"] == self.metrica_id), None)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._saldo is not None
+
+    @property
+    def native_value(self) -> int | None:
+        saldo = self._saldo
+        return None if saldo is None else saldo["saldo"]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        saldo = self._saldo or {}
+        return {"metrica_id": self.metrica_id, "clase": saldo.get("clase")}
+
+
+class SensorTareasHoy(EntidadHijo, SensorEntity):
+    """sensor.<hijo>_tareas_hoy: hechas de las que tocan, con la lista en los atributos."""
+
+    _attr_translation_key = "tareas_hoy"
+    _attr_icon = "mdi:clipboard-check-outline"
+
+    def __init__(self, coordinador: CoordinadorHoy, hijo: dict[str, Any]) -> None:
+        super().__init__(coordinador, hijo, "tareas_hoy")
+
+    @property
+    def native_value(self) -> int | None:
+        hijo = self.datos_hijo
+        if hijo is None:
+            return None
+        return sum(1 for t in hijo.get("tareas", []) if t.get("completado"))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        hijo = self.datos_hijo or {}
+        tareas = hijo.get("tareas", [])
+        return {
+            "hijo_id": self.hijo_id,
+            "dia": (self.coordinator.data or {}).get("dia"),
+            "total": len(tareas),
+            "pin_activo": hijo.get("pin_activo", False),
+            "avatar": hijo.get("avatar"),
+            "estilo_visual": hijo.get("estilo_visual"),
+            "tareas": [
+                {
+                    "asignacion_id": t["asignacion_id"],
+                    "nombre": t["nombre"],
+                    "pictograma": t.get("pictograma"),
+                    "valor": t.get("valor"),
+                    "estado": (t.get("completado") or {}).get("estado"),
+                }
+                for t in tareas
+            ],
+        }
+
+
+class SensorRacha(EntidadHijo, SensorEntity):
+    """sensor.<hijo>_racha_<regla>: longitud de la racha (o días seguidos sin hacer, en una penalización)."""
+
+    _attr_icon = "mdi:fire"
+
+    def __init__(self, coordinador: CoordinadorHoy, hijo: dict[str, Any], racha: dict[str, Any]) -> None:
+        super().__init__(coordinador, hijo, f"racha_{racha['regla_id']}")
+        self.regla_id: str = racha["regla_id"]
+        self._attr_translation_key = "racha" if racha.get("tipo") == "racha" else "penalizacion"
+        self._attr_translation_placeholders = {"regla": racha["nombre"]}
+
+    @property
+    def _racha(self) -> dict[str, Any] | None:
+        hijo = self.datos_hijo or {}
+        return next((r for r in hijo.get("rachas", []) if r["regla_id"] == self.regla_id), None)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._racha is not None
+
+    @property
+    def native_value(self) -> int | None:
+        racha = self._racha
+        return None if racha is None else racha["longitud"]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        racha = self._racha or {}
+        return {k: racha.get(k) for k in ("regla_id", "tipo", "periodicidad", "umbral", "veces", "dia_ultimo_contado")}
