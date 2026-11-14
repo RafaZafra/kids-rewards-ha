@@ -16,7 +16,8 @@ export const base = css`
     --kr-texto: var(--primary-text-color, #1f2d24);
     --kr-texto-suave: var(--secondary-text-color, #4c5e52);
     --kr-linea: var(--divider-color, #e1ebdf);
-    --kr-fondo-tarea: var(--secondary-background-color, #f5f9f4);
+    /* Translúcido: sobre un fondo oscuro no se queda negro ni sobre uno claro desaparece. */
+    --kr-fondo-tarea: var(--kr-color-fondo-tarea, rgba(127, 127, 127, 0.14));
     --kr-radio: var(--ha-card-border-radius, 16px);
     --kr-toque: 48px;
   }

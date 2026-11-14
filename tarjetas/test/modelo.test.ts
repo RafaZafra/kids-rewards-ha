@@ -26,9 +26,12 @@ describe("hijosDe", () => {
     expect(rachaPrincipal(hijosDe(hassFalso().hass)[0])?.longitud).toBe(6);
   });
 
-  it("el avatar es el emoji o, si es un nombre largo, la inicial", () => {
+  it("el avatar es el emoji, el del catálogo o, si no está, la inicial", () => {
     const [lucia, pablo] = hijosDe(hassFalso().hass);
     expect(avatar(lucia)).toBe("🦊");
-    expect(avatar(pablo)).toBe("P");
+    expect(avatar(pablo)).toBe("🐼");
+    expect(avatar({ ...pablo, avatar: "Oso panda" })).toBe("🐼");
+    expect(avatar({ ...pablo, avatar: "León" })).toBe("🦁");
+    expect(avatar({ ...pablo, avatar: "ornitorrinco" })).toBe("P");
   });
 });

@@ -65,7 +65,7 @@
       "message": "Este hijo tiene PIN: marca la tarea desde la tarjeta de Kids Rewards."
     },
     "sin_desmarcar": {
-      "message": "Una tarea marcada solo la puede desmarcar un padre desde la app."
+      "message": "Esta tarea ya la ha verificado un padre: solo un padre puede desmarcarla, desde la app."
     },
     "error_api": {
       "message": "{detalle} ({codigo})"
@@ -102,6 +102,28 @@
         "descripcion_dispositivo": {
           "name": "Panel",
           "description": "Nombre del panel que recuerda el PIN."
+        }
+      }
+    },
+    "desmarcar_tarea": {
+      "name": "Desmarcar tarea",
+      "description": "Deshace el marcado de hoy de una tarea, si ningún padre la ha verificado.",
+      "fields": {
+        "hijo_id": {
+          "name": "Hijo",
+          "description": "Identificador del hijo."
+        },
+        "asignacion_id": {
+          "name": "Asignación",
+          "description": "Identificador de la asignación de hoy."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "PIN de 4 dígitos, si el hijo lo tiene."
+        },
+        "pin_recordado": {
+          "name": "PIN recordado",
+          "description": "Credencial que el panel guardó la última vez."
         }
       }
     }

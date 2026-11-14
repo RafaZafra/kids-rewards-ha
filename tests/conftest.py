@@ -39,7 +39,7 @@ HOY: dict[str, Any] = {
                  "metrica_id": PUNTOS, "requiere_verificacion": False, "es_obligatoria": True, "completado": None},
                 {"asignacion_id": "a2", "tarea_id": "t2", "nombre": "Baño", "pictograma": None, "valor": 1,
                  "metrica_id": PUNTOS, "requiere_verificacion": False, "es_obligatoria": False,
-                 "completado": {"id": "c2", "estado": "aprobado"}},
+                 "completado": {"id": "c2", "estado": "aprobado", "se_puede_deshacer": True}},
             ],
             "saldos": [{"hijo_id": LUCIA, "metrica_id": PUNTOS, "clase": "puntos", "nombre_visible": "Estrellas", "saldo": 128}],
             "rachas": [{"hijo_id": LUCIA, "regla_id": REGLA, "nombre": "Cama", "tipo": "racha", "periodicidad": "diaria",

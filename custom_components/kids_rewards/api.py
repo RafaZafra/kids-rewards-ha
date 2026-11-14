@@ -77,6 +77,18 @@ class ApiKidsRewards:
             "POST", f"familias/{familia_id}/completados", json=cuerpo, cabeceras={"Idempotency-Key": str(uuid.uuid4())}
         )
 
+    async def desmarcar(
+        self, familia_id: str, completado_id: str, *, pin: str | None = None, pin_recordado: str | None = None
+    ) -> dict[str, Any]:
+        """Deshace un marcado de hoy que nadie ha verificado (POST /completados/{c}/anular, D74)."""
+        cuerpo: dict[str, Any] = {}
+        if pin:
+            cuerpo["pin"] = pin
+        if pin_recordado:
+            cuerpo["pin_recordado"] = pin_recordado
+        self._etag_hoy = None
+        return await self._pedir("POST", f"familias/{familia_id}/completados/{completado_id}/anular", json=cuerpo)
+
     async def _pedir(
         self,
         metodo: str,

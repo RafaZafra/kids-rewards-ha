@@ -13,6 +13,7 @@ INTERVALO_MINIMO = 10
 INTERVALO_MAXIMO = 600
 
 SERVICIO_MARCAR = "marcar_tarea"
+SERVICIO_DESMARCAR = "desmarcar_tarea"
 
 # Eventos para automatizaciones (avisos a los padres, sonidos en el panel…).
 EVENTO_TAREA_MARCADA = "kids_rewards_tarea_marcada"

@@ -17,7 +17,7 @@ Por cada hijo, un dispositivo con:
 
 Y, para toda la familia, `sensor.<familia>_por_verificar`: cuántas tareas esperan la verificación de un padre, de cualquier día. Los atributos llevan la lista (`pendientes`, con el hijo, la tarea y el día) y las tareas hechas hoy (`hechas_hoy` de `total_hoy`).
 
-El servicio `kids_rewards.marcar_tarea` (`hijo_id`, `asignacion_id` y, si el hijo tiene PIN, `pin` o `pin_recordado`). Devuelve el estado del completado y, con `recordar_pin`, la credencial para no volver a pedir el PIN en ese panel.
+Los servicios `kids_rewards.marcar_tarea` y `kids_rewards.desmarcar_tarea`. Desmarcar deshace un marcado de hoy mientras ningún padre lo haya verificado (en los atributos de cada tarea, `se_puede_deshacer`); lo demás lo desmarca un padre desde la app. `marcar_tarea` (`hijo_id`, `asignacion_id` y, si el hijo tiene PIN, `pin` o `pin_recordado`). Devuelve el estado del completado y, con `recordar_pin`, la credencial para no volver a pedir el PIN en ese panel.
 
 ### Eventos
 
@@ -42,7 +42,7 @@ Para importarlo: Ajustes → Automatizaciones → Blueprints → Importar, con l
 
 La integración trae sus tarjetas y las carga sola en el frontend; no hay que añadir recursos.
 
-**Panel familiar** (`custom:kids-rewards-panel-card`): una columna por hijo con sus tareas de hoy, sus saldos y su racha. Pulsar «Marcar» marca la tarea; si el hijo tiene PIN, se pide con un teclado que puede recordarlo en ese panel.
+**Panel familiar** (`custom:kids-rewards-panel-card`): una columna por hijo con sus tareas de hoy, sus saldos y su racha. Pulsar «Hecho» marca la tarea; si el hijo tiene PIN, se pide con un teclado que puede recordarlo en ese panel. Pulsar la ✓ de una tarea que nadie ha verificado ofrece «Desmarcar» unos segundos. Con un solo hijo (`hijos: [Lucía]`) y sin `titulo`, la cabecera es la del hijo: sirve para poner un hijo por tarjeta.
 
 ```yaml
 type: custom:kids-rewards-panel-card
@@ -61,7 +61,7 @@ type: custom:kids-rewards-hijo-card
 hijo: Lucía
 ```
 
-Los colores siguen el tema de Home Assistant; el de acción y el de pendiente se cambian con `--kr-color-accion` y `--kr-color-pendiente`.
+Los colores siguen el tema de Home Assistant; el de acción, el de pendiente y el fondo de las tareas se cambian con `--kr-color-accion`, `--kr-color-pendiente` y `--kr-color-fondo-tarea`. El avatar de cada hijo es un emoji o un nombre del catálogo (`zorro`, `panda`, `leon`, `tigre`, `oso`, `conejo`…, en español o en inglés); si no se reconoce, se muestra la inicial.
 
 ## Instalación manual
 

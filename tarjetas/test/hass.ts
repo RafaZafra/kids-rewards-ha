@@ -17,7 +17,8 @@ export function hassFalso(respuesta: (mensaje: Record<string, unknown>) => Promi
       pin_activo: hijo === "pablo",
       avatar: hijo === "lucia" ? "🦊" : "panda",
       tareas: [
-        { asignacion_id: `a-cama-${hijo}`, nombre: "Cama", pictograma: "🛏️", valor: 1, estado: "aprobado" },
+        // La cama de Lucía se puede desmarcar desde el panel; la de Pablo la verificó un padre (D74).
+        { asignacion_id: `a-cama-${hijo}`, nombre: "Cama", pictograma: "🛏️", valor: 1, estado: "aprobado", se_puede_deshacer: hijo === "lucia" },
         { asignacion_id: `a-bano-${hijo}`, nombre: "Baño", pictograma: null, valor: 1, estado: null },
       ],
     },

@@ -4,8 +4,12 @@ import type { HomeAssistant } from "./ha";
 
 const ES = {
   tareas_hoy: "Tareas de hoy",
-  marcar: "Marcar",
+  marcar: "Hecho",
+  desmarcar: "Desmarcar",
   hecha: "Hecha",
+  verificada: "verificada por un padre",
+  pulsa_desmarcar: "pulsa para desmarcar",
+  error_desmarcar: "No se ha podido desmarcar",
   pendiente: "Pendiente de verificar",
   sin_tareas: "Hoy no tiene tareas",
   sin_hijos: "No hay hijos: configura la integración Kids Rewards.",
@@ -32,7 +36,11 @@ type Clave = keyof typeof ES;
 const EN: Record<Clave, string> = {
   tareas_hoy: "Today's chores",
   marcar: "Done",
+  desmarcar: "Undo",
   hecha: "Done",
+  verificada: "checked by a parent",
+  pulsa_desmarcar: "tap to undo",
+  error_desmarcar: "Could not undo the chore",
   pendiente: "Waiting for a parent",
   sin_tareas: "No chores today",
   sin_hijos: "No children found: set up the Kids Rewards integration.",

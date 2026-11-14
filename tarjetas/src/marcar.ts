@@ -1,5 +1,6 @@
 /**
- * Marcar una tarea con el servicio kids_rewards.marcar_tarea. Si el hijo tiene
+ * Marcar una tarea con el servicio kids_rewards.marcar_tarea, o deshacerlo con
+ * desmarcar_tarea (D74). Si el hijo tiene
  * PIN, se usa el PIN recordado de este panel; si no lo hay o ya no vale, se
  * pide el PIN (D63, DD-36). El PIN recordado se guarda en el navegador del
  * panel, así que cada panel lo recuerda por su cuenta.
@@ -41,7 +42,16 @@ export class Marcador {
   }
 
   /** Sin pin: usa el recordado o pide el PIN (codigo pin_necesario). Con pin: lo envía y, si se pide, lo recuerda. */
-  async marcar(hijo: Hijo, asignacionId: string, pin?: PinIntroducido): Promise<Resultado> {
+  marcar(hijo: Hijo, asignacionId: string, pin?: PinIntroducido): Promise<Resultado> {
+    return this.llamar("marcar_tarea", hijo, asignacionId, pin);
+  }
+
+  /** Deshace el marcado de hoy, con el mismo manejo del PIN. Al desmarcar no se recuerda un PIN nuevo. */
+  desmarcar(hijo: Hijo, asignacionId: string, pin?: PinIntroducido): Promise<Resultado> {
+    return this.llamar("desmarcar_tarea", hijo, asignacionId, pin === undefined ? undefined : { ...pin, recordar: false });
+  }
+
+  private async llamar(servicio: string, hijo: Hijo, asignacionId: string, pin?: PinIntroducido): Promise<Resultado> {
     const datos: Record<string, unknown> = { hijo_id: hijo.id, asignacion_id: asignacionId };
     if (pin !== undefined) {
       datos.pin = pin.pin;
@@ -59,7 +69,7 @@ export class Marcador {
       const respuesta = await this.hass.connection.sendMessagePromise<{ response?: Record<string, unknown> }>({
         type: "call_service",
         domain: "kids_rewards",
-        service: "marcar_tarea",
+        service: servicio,
         service_data: datos,
         return_response: true,
       });

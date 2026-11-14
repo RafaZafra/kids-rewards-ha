@@ -2,7 +2,7 @@
 
 import pytest
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from pytest_homeassistant_custom_component.common import async_capture_events
 
 from custom_components.kids_rewards.const import DOMAIN, EVENTO_TAREA_MARCADA, EVENTO_VERIFICACION_PENDIENTE
@@ -11,6 +11,7 @@ from .conftest import CAMA, FAMILIA, LUCIA, URL
 
 RUTA_HOY = f"{URL}/api/v1/familias/{FAMILIA}/hoy"
 RUTA_MARCAR = f"{URL}/api/v1/familias/{FAMILIA}/completados"
+RUTA_ANULAR = f"{RUTA_MARCAR}/c2/anular"
 
 
 async def cargar(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
@@ -69,13 +70,38 @@ async def test_completar_un_elemento_de_la_lista_marca_la_tarea(hass: HomeAssist
     assert any(c[0] == "POST" for c in aioclient_mock.mock_calls)
 
 
-async def test_desmarcar_desde_la_lista_no_se_puede(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
+async def test_desmarcar_desde_la_lista_deshace_el_marcado(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
+    await cargar(hass, entrada, aioclient_mock, hoy)
+    aioclient_mock.post(RUTA_ANULAR, json={"id": "c2", "estado": "anulado"})
+
+    await hass.services.async_call(
+        "todo", "update_item", {"item": "Baño", "status": "needs_action"}, target={"entity_id": "todo.lucia"}, blocking=True
+    )
+
+    assert any(c[0] == "POST" and str(c[1]) == RUTA_ANULAR for c in aioclient_mock.mock_calls)
+
+
+async def test_desmarcar_tarea_con_pin(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
+    await cargar(hass, entrada, aioclient_mock, hoy)
+    aioclient_mock.post(RUTA_ANULAR, json={"id": "c2", "estado": "anulado"})
+
+    respuesta = await hass.services.async_call(
+        DOMAIN, "desmarcar_tarea", {"hijo_id": LUCIA, "asignacion_id": "a2", "pin": "1234"}, blocking=True, return_response=True
+    )
+
+    assert respuesta == {"completado_id": "c2", "estado": "anulado"}
+    llamada = next(c for c in aioclient_mock.mock_calls if c[0] == "POST")
+    assert llamada[2] == {"pin": "1234"}
+    assert hass.states.get("sensor.lucia_tareas_hoy").attributes["tareas"][1]["se_puede_deshacer"] is True
+
+
+async def test_lo_verificado_por_un_padre_no_se_desmarca(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
+    hoy["hijos"][0]["tareas"][1]["completado"]["se_puede_deshacer"] = False
     await cargar(hass, entrada, aioclient_mock, hoy)
 
-    with pytest.raises(HomeAssistantError):
-        await hass.services.async_call(
-            "todo", "update_item", {"item": "Baño", "status": "needs_action"}, target={"entity_id": "todo.lucia"}, blocking=True
-        )
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "desmarcar_tarea", {"hijo_id": LUCIA, "asignacion_id": "a2"}, blocking=True)
+    assert not any(c[0] == "POST" for c in aioclient_mock.mock_calls)
 
 
 async def test_sirve_el_javascript_de_las_tarjetas(hass: HomeAssistant, entrada, aioclient_mock, hoy, hass_client) -> None:

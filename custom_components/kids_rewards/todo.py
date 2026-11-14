@@ -13,7 +13,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import DOMAIN
 from .coordinator import CoordinadorHoy, KidsRewardsConfigEntry
 from .entidad import EntidadHijo, anadir_al_aparecer
-from .servicios import marcar
+from .servicios import desmarcar, marcar
 
 
 async def async_setup_entry(hass: HomeAssistant, entrada: KidsRewardsConfigEntry, anadir: AddConfigEntryEntitiesCallback) -> None:
@@ -60,7 +60,9 @@ class ListaTareasHoy(EntidadHijo, TodoListEntity):
                 raise HomeAssistantError(translation_domain=DOMAIN, translation_key="pin_en_tarjeta")
             await marcar(self.hass, {"hijo_id": self.hijo_id, "asignacion_id": item.uid})
         elif item.status == TodoItemStatus.NEEDS_ACTION and hecha:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="sin_desmarcar")
+            if hijo.get("pin_activo"):
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="pin_en_tarjeta")
+            await desmarcar(self.hass, {"hijo_id": self.hijo_id, "asignacion_id": item.uid})
 
     @staticmethod
     def _descripcion(tarea: dict[str, Any]) -> str | None:

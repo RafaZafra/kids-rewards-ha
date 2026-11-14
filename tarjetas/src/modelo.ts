@@ -13,6 +13,8 @@ export interface Tarea {
   pictograma: string | null;
   valor: number | null;
   estado: EstadoTarea;
+  /** Marcada hoy y sin verificar por un padre: el panel puede desmarcarla (D74). */
+  se_puede_deshacer: boolean;
 }
 
 export interface Saldo {
@@ -81,6 +83,7 @@ export function hijosDe(hass: HomeAssistant): Hijo[] {
           pictograma: texto(t.pictograma),
           valor: numero(t.valor),
           estado: (t.estado === "aprobado" || t.estado === "pendiente" ? t.estado : null) as EstadoTarea,
+          se_puede_deshacer: t.se_puede_deshacer === true,
         })),
         saldos: [],
         rachas: [],
@@ -122,8 +125,27 @@ export function rachaPrincipal(hijo: Hijo): Racha | null {
   return deRacha.reduce<Racha | null>((max, r) => (max === null || r.longitud > max.longitud ? r : max), null);
 }
 
-/** Un avatar corto (un emoji) se muestra tal cual; si no, la inicial del nombre. */
+/** Avatares que se pueden elegir, por su identificador en español o en inglés (glosario: nunca una foto). */
+const AVATARES: Record<string, string> = {
+  zorro: "🦊", fox: "🦊", panda: "🐼", oso_panda: "🐼", rana: "🐸", frog: "🐸", leon: "🦁", lion: "🦁",
+  tigre: "🐯", tiger: "🐯", oso: "🐻", bear: "🐻", conejo: "🐰", rabbit: "🐰", gato: "🐱", cat: "🐱",
+  perro: "🐶", dog: "🐶", koala: "🐨", pinguino: "🐧", penguin: "🐧", buho: "🦉", owl: "🦉",
+  unicornio: "🦄", unicorn: "🦄", dragon: "🐲", pulpo: "🐙", octopus: "🐙", tortuga: "🐢", turtle: "🐢",
+  mono: "🐵", monkey: "🐵", cerdo: "🐷", pig: "🐷", vaca: "🐮", cow: "🐮", raton: "🐭", mouse: "🐭",
+  pollito: "🐥", chick: "🐥", ballena: "🐳", whale: "🐳", delfin: "🐬", dolphin: "🐬", abeja: "🐝", bee: "🐝",
+  mariposa: "🦋", butterfly: "🦋", dinosaurio: "🦖", dinosaur: "🦖", caballo: "🐴", horse: "🐴",
+  elefante: "🐘", elephant: "🐘", jirafa: "🦒", giraffe: "🦒",
+};
+
+/** «Oso panda» → «oso_panda»; «León» → «leon». */
+function clave(texto: string): string {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+}
+
+/** El emoji del avatar: un emoji se muestra tal cual, un nombre del catálogo con su emoji y, si no, la inicial del nombre. */
 export function avatar(hijo: Hijo): string {
   const a = hijo.avatar;
-  return a !== null && [...a].length <= 2 ? a : (hijo.nombre[0] ?? "?").toLocaleUpperCase();
+  if (a !== null && [...a].length <= 2) return a;
+  const emoji = a !== null ? AVATARES[clave(a)] : undefined;
+  return emoji ?? (hijo.nombre[0] ?? "?").toLocaleUpperCase();
 }

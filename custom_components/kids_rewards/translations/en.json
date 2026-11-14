@@ -65,7 +65,7 @@
       "message": "This child has a PIN: mark the chore from the Kids Rewards card."
     },
     "sin_desmarcar": {
-      "message": "Only a parent can unmark a chore, from the app."
+      "message": "A parent has already reviewed this chore: only a parent can unmark it, from the app."
     },
     "error_api": {
       "message": "{detalle} ({codigo})"
@@ -102,6 +102,28 @@
         "descripcion_dispositivo": {
           "name": "Panel",
           "description": "Name of the panel that remembers the PIN."
+        }
+      }
+    },
+    "desmarcar_tarea": {
+      "name": "Unmark chore",
+      "description": "Undoes today's mark on a chore, if no parent has reviewed it yet.",
+      "fields": {
+        "hijo_id": {
+          "name": "Child",
+          "description": "Child identifier."
+        },
+        "asignacion_id": {
+          "name": "Assignment",
+          "description": "Identifier of today's assignment."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "4-digit PIN, if the child has one."
+        },
+        "pin_recordado": {
+          "name": "Remembered PIN",
+          "description": "Credential the panel saved last time."
         }
       }
     }

@@ -22,3 +22,21 @@ marcar_tarea:
     descripcion_dispositivo:
       selector:
         text:
+
+desmarcar_tarea:
+  fields:
+    hijo_id:
+      required: true
+      selector:
+        text:
+    asignacion_id:
+      required: true
+      selector:
+        text:
+    pin:
+      selector:
+        text:
+          type: password
+    pin_recordado:
+      selector:
+        text:

@@ -36,7 +36,47 @@ describe("kids-rewards-panel-card", () => {
     expect(raiz.querySelector(".dia")!.textContent).toBe("jueves 12");
   });
 
-  it("pulsar Marcar llama al servicio", async () => {
+  it("con un solo hijo no repite «Tareas de hoy»: la fecha va con el hijo", async () => {
+    const el = await panel(hassFalso().hass, { hijos: ["Lucía"] });
+    const raiz = el.shadowRoot!;
+
+    expect(raiz.querySelector(".cabecera")).toBeNull();
+    expect(raiz.querySelector(".hijo .dia")!.textContent).toBe("jueves 12");
+    expect((await panel(hassFalso().hass, { hijos: ["Lucía"], titulo: "Lucía" })).shadowRoot!.querySelector(".cabecera")).not.toBeNull();
+  });
+
+  it("pulsar la marca de una tarea que se puede deshacer pregunta y desmarca (D74)", async () => {
+    const { hass, sendMessagePromise } = hassFalso();
+    const el = await panel(hass);
+    const raiz = el.shadowRoot!;
+    expect(raiz.querySelectorAll("button.marca")).toHaveLength(1); // la de Pablo la verificó un padre
+
+    raiz.querySelector<HTMLButtonElement>("button.marca")!.click();
+    await esperar(el);
+    expect(sendMessagePromise).not.toHaveBeenCalled();
+    raiz.querySelector<HTMLButtonElement>("button.desmarcar")!.click();
+    await esperar(el);
+
+    expect(sendMessagePromise).toHaveBeenCalledTimes(1);
+    expect(sendMessagePromise.mock.calls[0][0]).toMatchObject({
+      service: "desmarcar_tarea",
+      service_data: { hijo_id: "id-lucia", asignacion_id: "a-cama-lucia" },
+    });
+  });
+
+  it("✕ cancela el desmarcado sin llamar al servicio", async () => {
+    const { hass, sendMessagePromise } = hassFalso();
+    const el = await panel(hass);
+    el.shadowRoot!.querySelector<HTMLButtonElement>("button.marca")!.click();
+    await esperar(el);
+    el.shadowRoot!.querySelector<HTMLButtonElement>("button.no")!.click();
+    await esperar(el);
+
+    expect(el.shadowRoot!.querySelector("button.desmarcar")).toBeNull();
+    expect(sendMessagePromise).not.toHaveBeenCalled();
+  });
+
+  it("pulsar Hecho llama al servicio", async () => {
     const { hass, sendMessagePromise } = hassFalso();
     const el = await panel(hass, { hijos: ["Lucía"] });
 

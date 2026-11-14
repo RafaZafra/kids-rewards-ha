@@ -1,6 +1,8 @@
 /**
  * kids-rewards-panel-card: panel familiar (W-27). Una columna por hijo con sus
- * tareas de hoy; pulsar «Marcar» marca la tarea, pidiendo el PIN si hace falta.
+ * tareas de hoy; pulsar «Hecho» marca la tarea, pidiendo el PIN si hace falta.
+ * Pulsar la marca de una tarea hecha hoy que nadie ha verificado pregunta si se
+ * desmarca (D74).
  */
 
 import { LitElement, css, html, nothing } from "lit";
@@ -21,11 +23,17 @@ interface ConfigPanel extends ConfigTarjeta {
   panel?: string;
 }
 
+type Accion = "marcar" | "desmarcar";
+
 interface PeticionPin {
   hijo: Hijo;
   asignacionId: string;
+  accion: Accion;
   mensaje: string;
 }
+
+/** Segundos que se ofrece «Desmarcar» antes de volver a la marca. */
+const SEGUNDOS_CONFIRMAR = 6;
 
 export function textoSaldo(s: Saldo): string {
   return s.clase === "puntos" ? `★ ${s.valor}` : `${s.valor}${s.unidad ? ` ${s.unidad}` : ""}`;
@@ -38,6 +46,7 @@ export class TarjetaPanel extends LitElement {
     _ocupadas: { state: true },
     _errores: { state: true },
     _pin: { state: true },
+    _confirmar: { state: true },
   };
 
   hass?: HomeAssistant;
@@ -45,7 +54,10 @@ export class TarjetaPanel extends LitElement {
   _ocupadas = new Set<string>();
   _errores = new Map<string, string>();
   _pin: PeticionPin | null = null;
+  /** La tarea (hijo|asignación) que pregunta si se desmarca. */
+  _confirmar: string | null = null;
   private _ocupadoPin = false;
+  private _temporizador?: ReturnType<typeof setTimeout>;
 
   static getStubConfig(): ConfigPanel {
     return { type: "custom:kids-rewards-panel-card", mostrar_saldos: true, mostrar_rachas: true };
@@ -81,24 +93,39 @@ export class TarjetaPanel extends LitElement {
     return new Marcador(this.hass!, almacenDelNavegador(), this._config.panel || "Panel de Home Assistant");
   }
 
-  private async marcar(hijo: Hijo, tarea: Tarea, pin?: PinIntroducido): Promise<void> {
+  private preguntar(clave: string | null): void {
+    clearTimeout(this._temporizador);
+    this._confirmar = clave;
+    if (clave !== null) this._temporizador = setTimeout(() => (this._confirmar = null), SEGUNDOS_CONFIRMAR * 1000);
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    clearTimeout(this._temporizador);
+  }
+
+  private async marcar(hijo: Hijo, tarea: Tarea, pin?: PinIntroducido, accion: Accion = "marcar"): Promise<void> {
     const clave = `${hijo.id}|${tarea.asignacion_id}`;
+    this.preguntar(null);
     this._ocupadas = new Set(this._ocupadas).add(clave);
     this._errores.delete(hijo.id);
     if (pin !== undefined) this._ocupadoPin = true;
     try {
-      const r = await this.marcador.marcar(hijo, tarea.asignacion_id, pin);
+      const r =
+        accion === "marcar"
+          ? await this.marcador.marcar(hijo, tarea.asignacion_id, pin)
+          : await this.marcador.desmarcar(hijo, tarea.asignacion_id, pin);
       if (r.ok) {
         this._pin = null;
         return;
       }
       if (r.codigo === "pin_necesario" || (pin !== undefined && r.codigo.startsWith("pin_"))) {
-        this._pin = { hijo, asignacionId: tarea.asignacion_id, mensaje: pin !== undefined ? r.detalle : "" };
+        this._pin = { hijo, asignacionId: tarea.asignacion_id, accion, mensaje: pin !== undefined ? r.detalle : "" };
         this.renderRoot.querySelector<TecladoPin>("kr-teclado-pin")?.reiniciar();
         return;
       }
       this._pin = null;
-      this._errores = new Map(this._errores).set(hijo.id, r.detalle || t(this.hass, "error"));
+      this._errores = new Map(this._errores).set(hijo.id, r.detalle || t(this.hass, accion === "marcar" ? "error" : "error_desmarcar"));
     } finally {
       this._ocupadoPin = false;
       const resto = new Set(this._ocupadas);
@@ -111,22 +138,26 @@ export class TarjetaPanel extends LitElement {
     const peticion = this._pin;
     if (peticion === null) return;
     const tarea = peticion.hijo.tareas.find((x) => x.asignacion_id === peticion.asignacionId);
-    if (tarea !== undefined) void this.marcar(peticion.hijo, tarea, e.detail);
+    if (tarea !== undefined) void this.marcar(peticion.hijo, tarea, e.detail, peticion.accion);
   }
 
   render() {
     if (this.hass === undefined) return nothing;
     const hijos = filtrar(hijosDe(this.hass), this._config.hijos);
     const dia = hijos.find((h) => h.dia !== null)?.dia ?? null;
+    // Con un solo hijo y sin título propio, la cabecera es la del hijo, con la fecha.
+    const solo = hijos.length === 1 && !this._config.titulo;
     return html`
       <ha-card>
-        <div class="cabecera">
-          <span class="titulo">${this._config.titulo || t(this.hass, "tareas_hoy")}</span>
-          <span class="dia">${nombreDia(this.hass, dia)}</span>
-        </div>
+        ${solo
+          ? nothing
+          : html`<div class="cabecera">
+              <span class="titulo">${this._config.titulo || t(this.hass, "tareas_hoy")}</span>
+              <span class="dia">${nombreDia(this.hass, dia)}</span>
+            </div>`}
         ${hijos.length === 0
           ? html`<p class="vacio">${t(this.hass, "sin_hijos")}</p>`
-          : html`<div class="columnas">${hijos.map((h) => this.columna(h))}</div>`}
+          : html`<div class="columnas">${hijos.map((h) => this.columna(h, solo ? nombreDia(this.hass, dia) : null))}</div>`}
         ${this._pin !== null
           ? html`<kr-teclado-pin
               .hass=${this.hass}
@@ -142,7 +173,7 @@ export class TarjetaPanel extends LitElement {
     `;
   }
 
-  private columna(hijo: Hijo) {
+  private columna(hijo: Hijo, dia: string | null) {
     const racha = this._config.mostrar_rachas ? rachaPrincipal(hijo) : null;
     const saldos = this._config.mostrar_saldos ? hijo.saldos.map(textoSaldo) : [];
     const error = this._errores.get(hijo.id);
@@ -150,10 +181,11 @@ export class TarjetaPanel extends LitElement {
       <section class="columna">
         <div class="hijo">
           <span class="avatar">${avatar(hijo)}</span>
-          <div>
+          <div class="datos-hijo">
             <div class="nombre">${hijo.nombre}</div>
             <div class="resumen">${[...saldos, ...(racha ? [`🔥 ${racha.longitud}`] : [])].join(" · ")}</div>
           </div>
+          ${dia !== null ? html`<span class="dia">${dia}</span>` : nothing}
         </div>
         ${hijo.tareas.length === 0 ? html`<p class="vacio">${t(this.hass, "sin_tareas")}</p>` : nothing}
         ${hijo.tareas.map((tarea) => this.fila(hijo, tarea))}
@@ -163,20 +195,47 @@ export class TarjetaPanel extends LitElement {
   }
 
   private fila(hijo: Hijo, tarea: Tarea) {
-    const ocupada = this._ocupadas.has(`${hijo.id}|${tarea.asignacion_id}`);
+    const clave = `${hijo.id}|${tarea.asignacion_id}`;
+    const ocupada = this._ocupadas.has(clave);
     return html`
       <div class="tarea ${tarea.estado ?? ""} ${this._config.pictogramas === "grande" ? "grande" : ""}">
         <span class="picto" aria-hidden="true">${tarea.pictograma ?? "•"}</span>
         <span class="nombre-tarea">${tarea.nombre}</span>
-        ${tarea.estado === "aprobado"
-          ? html`<span class="marca hecha" title=${t(this.hass, "hecha")} aria-label=${t(this.hass, "hecha")}>✓</span>`
-          : tarea.estado === "pendiente"
-            ? html`<span class="marca pendiente" title=${t(this.hass, "pendiente")} aria-label=${t(this.hass, "pendiente")}>⏳</span>`
-            : html`<button class="marcar" ?disabled=${ocupada} @click=${() => this.marcar(hijo, tarea)}>
-                ${ocupada ? "…" : t(this.hass, "marcar")}
-              </button>`}
+        ${tarea.estado === null
+          ? html`<button class="marcar" ?disabled=${ocupada} @click=${() => this.marcar(hijo, tarea)}>
+              ${ocupada ? "…" : t(this.hass, "marcar")}
+            </button>`
+          : this._confirmar === clave
+            ? html`<span class="confirmar">
+                <button class="desmarcar" @click=${() => this.marcar(hijo, tarea, undefined, "desmarcar")}>
+                  ${t(this.hass, "desmarcar")}
+                </button>
+                <button class="no" aria-label=${t(this.hass, "cancelar")} @click=${() => this.preguntar(null)}>✕</button>
+              </span>`
+            : this.marca(tarea, clave, ocupada)}
       </div>
     `;
+  }
+
+  /** ✓ o ⏳. Si el panel puede desmarcarla, es un botón que pregunta antes (D74). */
+  private marca(tarea: Tarea, clave: string, ocupada: boolean) {
+    const pendiente = tarea.estado === "pendiente";
+    const texto = t(this.hass, pendiente ? "pendiente" : "hecha");
+    const simbolo = ocupada ? "…" : pendiente ? "⏳" : "✓";
+    if (!tarea.se_puede_deshacer) {
+      const titulo = pendiente ? texto : `${texto} · ${t(this.hass, "verificada")}`;
+      return html`<span class="marca ${pendiente ? "pendiente" : "hecha"}" title=${titulo} aria-label=${titulo}>${simbolo}</span>`;
+    }
+    const titulo = `${texto} · ${t(this.hass, "pulsa_desmarcar")}`;
+    return html`<button
+      class="marca boton ${pendiente ? "pendiente" : "hecha"}"
+      title=${titulo}
+      aria-label=${titulo}
+      ?disabled=${ocupada}
+      @click=${() => this.preguntar(clave)}
+    >
+      ${simbolo}
+    </button>`;
   }
 
   static styles = [
@@ -217,6 +276,10 @@ export class TarjetaPanel extends LitElement {
         gap: 10px;
         margin-bottom: 4px;
       }
+      .datos-hijo {
+        flex: 1;
+        min-width: 0;
+      }
       .tarea {
         display: flex;
         align-items: center;
@@ -244,12 +307,17 @@ export class TarjetaPanel extends LitElement {
       .nombre-tarea {
         flex: 1;
         min-width: 0;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
         overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
       .marca {
+        flex: none;
         width: 40px;
+        min-height: 36px;
         text-align: center;
         font-size: 20px;
         font-weight: 700;
@@ -257,21 +325,51 @@ export class TarjetaPanel extends LitElement {
       .marca.hecha {
         color: var(--kr-hoja);
       }
-      .marcar {
-        min-height: 40px;
-        min-width: 84px;
-        padding: 0 14px;
+      .marca.boton {
         border: none;
         border-radius: 999px;
-        background: var(--kr-hoja);
-        color: #fff;
-        font-size: 15px;
+        background: none;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .marca.boton:hover {
+        background: var(--kr-fondo-tarea);
+      }
+      .marcar,
+      .desmarcar,
+      .no {
+        flex: none;
+        min-height: 34px;
+        padding: 0 12px;
+        border: none;
+        border-radius: 999px;
+        font-family: inherit;
+        font-size: 14px;
         font-weight: 700;
         cursor: pointer;
+      }
+      .marcar {
+        background: var(--kr-hoja);
+        color: #fff;
       }
       .marcar:disabled {
         opacity: 0.6;
         cursor: default;
+      }
+      .confirmar {
+        display: flex;
+        gap: 4px;
+        flex: none;
+      }
+      .desmarcar {
+        background: transparent;
+        color: var(--kr-texto);
+        box-shadow: inset 0 0 0 1.5px var(--kr-texto-suave);
+      }
+      .no {
+        padding: 0 10px;
+        background: transparent;
+        color: var(--kr-texto-suave);
       }
       .vacio {
         color: var(--kr-texto-suave);
