@@ -9,6 +9,7 @@ import { LitElement, css, html, nothing } from "lit";
 
 import { base } from "./estilos";
 import type { ConfigTarjeta, HomeAssistant } from "./ha";
+import { icono } from "./iconos";
 import { Marcador, almacenDelNavegador, type PinIntroducido } from "./marcar";
 import { avatar, filtrar, hijosDe, rachaPrincipal, type Hijo, type Saldo, type Tarea } from "./modelo";
 import { TecladoPin } from "./teclado-pin";
@@ -210,13 +211,24 @@ export class TarjetaPanel extends LitElement {
         <span class="picto" aria-hidden="true">${tarea.pictograma ?? "•"}</span>
         <span class="nombre-tarea">${tarea.nombre}</span>
         ${tarea.estado === null
-          ? html`<button class="marcar" ?disabled=${ocupada} @click=${() => this.marcar(hijo, tarea)}>
-              ${ocupada ? "…" : t(this.hass, "marcar")}
+          ? html`<button
+              class="marcar"
+              ?disabled=${ocupada}
+              aria-label=${`${t(this.hass, "marcar")}: ${tarea.nombre}`}
+              title=${t(this.hass, "marcar")}
+              @click=${() => this.marcar(hijo, tarea)}
+            >
+              ${ocupada ? "…" : html`${icono("check")}<span class="texto-boton">${t(this.hass, "marcar")}</span>`}
             </button>`
           : this._confirmar === clave
             ? html`<span class="confirmar">
-                <button class="desmarcar" @click=${() => this.marcar(hijo, tarea, undefined, "desmarcar")}>
-                  ${t(this.hass, "desmarcar")}
+                <button
+                  class="desmarcar"
+                  aria-label=${`${t(this.hass, "desmarcar")}: ${tarea.nombre}`}
+                  title=${t(this.hass, "desmarcar")}
+                  @click=${() => this.marcar(hijo, tarea, undefined, "desmarcar")}
+                >
+                  ${icono("deshacer")}<span class="texto-boton">${t(this.hass, "desmarcar")}</span>
                 </button>
                 <button class="no" aria-label=${t(this.hass, "cancelar")} @click=${() => this.preguntar(null)}>✕</button>
               </span>`
@@ -277,6 +289,7 @@ export class TarjetaPanel extends LitElement {
         flex-direction: column;
         gap: 8px;
         min-width: 0;
+        container-type: inline-size;
       }
       .hijo {
         display: flex;
@@ -347,14 +360,40 @@ export class TarjetaPanel extends LitElement {
       .desmarcar,
       .no {
         flex: none;
-        min-height: 34px;
-        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 0 14px 0 12px;
         border: none;
-        border-radius: 999px;
+        border-radius: 12px;
         font-family: inherit;
         font-size: 14px;
         font-weight: 700;
         cursor: pointer;
+      }
+      /* Sin sitio (móvil o columna estrecha): botón cuadrado solo con el icono; el texto queda
+         en aria-label y title. Mismo criterio que la app. */
+      @container (max-width: 279px) {
+        .marcar,
+        .desmarcar {
+          width: 40px;
+          padding: 0;
+        }
+        .texto-boton {
+          display: none;
+        }
+      }
+      @media (max-width: 600px) {
+        .marcar,
+        .desmarcar {
+          width: 40px;
+          padding: 0;
+        }
+        .texto-boton {
+          display: none;
+        }
       }
       .marcar {
         background: var(--kr-hoja);
@@ -375,7 +414,8 @@ export class TarjetaPanel extends LitElement {
         box-shadow: inset 0 0 0 1.5px var(--kr-texto-suave);
       }
       .no {
-        padding: 0 10px;
+        width: 40px;
+        padding: 0;
         background: transparent;
         color: var(--kr-texto-suave);
       }
