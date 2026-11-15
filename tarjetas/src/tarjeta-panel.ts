@@ -228,7 +228,7 @@ export class TarjetaPanel extends LitElement {
                   title=${t(this.hass, "desmarcar")}
                   @click=${() => this.marcar(hijo, tarea, undefined, "desmarcar")}
                 >
-                  ${icono("deshacer")}<span class="texto-boton">${t(this.hass, "desmarcar")}</span>
+                  ${icono("deshacer", 16)}<span class="texto-boton">${t(this.hass, "desmarcar")}</span>
                 </button>
                 <button class="no" aria-label=${t(this.hass, "cancelar")} @click=${() => this.preguntar(null)}>✕</button>
               </span>`

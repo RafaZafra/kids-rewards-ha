@@ -101,7 +101,7 @@ var q=globalThis,W=q.ShadowRoot&&(q.ShadyCSS===void 0||q.ShadyCSS.nativeShadow)&
                   title=${h(this.hass,"desmarcar")}
                   @click=${()=>this.marcar(t,r,void 0,"desmarcar")}
                 >
-                  ${he("deshacer")}<span class="texto-boton">${h(this.hass,"desmarcar")}</span>
+                  ${he("deshacer",16)}<span class="texto-boton">${h(this.hass,"desmarcar")}</span>
                 </button>
                 <button class="no" aria-label=${h(this.hass,"cancelar")} @click=${()=>this.preguntar(null)}>✕</button>
               </span>`:this.marca(r,s,i)}
