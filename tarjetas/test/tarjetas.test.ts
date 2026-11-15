@@ -49,9 +49,9 @@ describe("kids-rewards-panel-card", () => {
     const { hass, sendMessagePromise } = hassFalso();
     const el = await panel(hass);
     const raiz = el.shadowRoot!;
-    expect(raiz.querySelectorAll("button.marca")).toHaveLength(1); // la de Pablo la verificó un padre
+    expect(raiz.querySelectorAll("button.marca.boton")).toHaveLength(1); // la de Pablo la verificó un padre: candado
 
-    raiz.querySelector<HTMLButtonElement>("button.marca")!.click();
+    raiz.querySelector<HTMLButtonElement>("button.marca.boton")!.click();
     await esperar(el);
     expect(sendMessagePromise).not.toHaveBeenCalled();
     raiz.querySelector<HTMLButtonElement>("button.desmarcar")!.click();
@@ -64,10 +64,23 @@ describe("kids-rewards-panel-card", () => {
     });
   });
 
+  it("una tarea verificada por un padre lleva candado y, al tocarla, lo explica sin pedir confirmar", async () => {
+    const { hass, sendMessagePromise } = hassFalso();
+    const el = await panel(hass);
+    const bloqueada = el.shadowRoot!.querySelector<HTMLButtonElement>("button.marca.bloqueada")!;
+    expect(bloqueada.querySelector("svg.icono")).not.toBeNull();
+    bloqueada.click();
+    await esperar(el);
+
+    expect(el.shadowRoot!.querySelector(".aviso")!.textContent).toContain("solo se desmarca desde la app de padres");
+    expect(el.shadowRoot!.querySelector("button.desmarcar")).toBeNull();
+    expect(sendMessagePromise).not.toHaveBeenCalled();
+  });
+
   it("✕ cancela el desmarcado sin llamar al servicio", async () => {
     const { hass, sendMessagePromise } = hassFalso();
     const el = await panel(hass);
-    el.shadowRoot!.querySelector<HTMLButtonElement>("button.marca")!.click();
+    el.shadowRoot!.querySelector<HTMLButtonElement>("button.marca.boton")!.click();
     await esperar(el);
     el.shadowRoot!.querySelector<HTMLButtonElement>("button.no")!.click();
     await esperar(el);

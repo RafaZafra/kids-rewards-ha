@@ -42,6 +42,8 @@ interface PeticionPin {
 
 /** Segundos que se ofrece «Desmarcar» antes de volver a la marca. */
 const SEGUNDOS_CONFIRMAR = 6;
+/** Segundos que se ve la nota de que una tarea solo la desmarca un padre. */
+const SEGUNDOS_AVISO = 5;
 
 export function textoSaldo(s: Saldo): string {
   return s.clase === "puntos" ? `⭐ ${s.valor}` : `${s.valor}${s.unidad ? ` ${s.unidad}` : ""}`;
@@ -55,6 +57,7 @@ export class TarjetaPanel extends LitElement {
     _errores: { state: true },
     _pin: { state: true },
     _confirmar: { state: true },
+    _aviso: { state: true },
   };
 
   hass?: HomeAssistant;
@@ -64,6 +67,8 @@ export class TarjetaPanel extends LitElement {
   _pin: PeticionPin | null = null;
   /** La tarea (hijo|asignación) que pregunta si se desmarca. */
   _confirmar: string | null = null;
+  _aviso: string | null = null;
+  private _temporizadorAviso?: ReturnType<typeof setTimeout>;
   private _ocupadoPin = false;
   private _temporizador?: ReturnType<typeof setTimeout>;
 
@@ -100,6 +105,13 @@ export class TarjetaPanel extends LitElement {
 
   private get marcador(): Marcador {
     return new Marcador(this.hass!, almacenDelNavegador(), this._config.panel || "Panel de Home Assistant");
+  }
+
+  /** Nota de unos segundos bajo la columna, sin rojo: no es un error del hijo. */
+  private avisar(clave: string): void {
+    clearTimeout(this._temporizadorAviso);
+    this._aviso = clave;
+    this._temporizadorAviso = setTimeout(() => (this._aviso = null), SEGUNDOS_AVISO * 1000);
   }
 
   private preguntar(clave: string | null): void {
@@ -198,6 +210,7 @@ export class TarjetaPanel extends LitElement {
         </div>
         ${hijo.tareas.length === 0 ? html`<p class="vacio">${t(this.hass, "sin_tareas")}</p>` : nothing}
         ${ordenarTareas(hijo.tareas, this._config.hechas_abajo !== false).map((tarea) => this.fila(hijo, tarea))}
+        ${this._aviso?.startsWith(`${hijo.id}|`) ? html`<p class="aviso" role="status">${t(this.hass, "solo_padres")}</p>` : nothing}
         ${error ? html`<p class="error" role="alert">${error}</p>` : nothing}
       </section>
     `;
@@ -243,8 +256,11 @@ export class TarjetaPanel extends LitElement {
     const texto = t(this.hass, pendiente ? "pendiente" : "hecha");
     const simbolo = ocupada ? "…" : pendiente ? "⏳" : "✓";
     if (!tarea.se_puede_deshacer) {
-      const titulo = pendiente ? texto : `${texto} · ${t(this.hass, "verificada")}`;
-      return html`<span class="marca ${pendiente ? "pendiente" : "hecha"}" title=${titulo} aria-label=${titulo}>${simbolo}</span>`;
+      // La marcó o verificó un padre (D74): candado y, al tocarla, una nota que lo explica.
+      const titulo = `${texto} · ${t(this.hass, "verificada")}`;
+      return html`<button class="marca bloqueada ${pendiente ? "pendiente" : "hecha"}" title=${titulo} aria-label=${titulo} @click=${() => this.avisar(clave)}>
+        ${simbolo}${icono("candado", 12)}
+      </button>`;
     }
     const titulo = `${texto} · ${t(this.hass, "pulsa_desmarcar")}`;
     return html`<button
@@ -352,6 +368,31 @@ export class TarjetaPanel extends LitElement {
         background: none;
         font-family: inherit;
         cursor: pointer;
+      }
+      .marca.bloqueada {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        width: auto;
+        min-width: 40px;
+        padding: 0 4px;
+        border: none;
+        background: none;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .marca.bloqueada .icono {
+        color: var(--kr-texto-suave);
+        margin-top: 6px;
+      }
+      .aviso {
+        margin: 4px 0 0;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: var(--kr-fondo-tarea);
+        color: var(--kr-texto-suave);
+        font-size: 14px;
       }
       .marca.boton:hover {
         background: var(--kr-fondo-tarea);
