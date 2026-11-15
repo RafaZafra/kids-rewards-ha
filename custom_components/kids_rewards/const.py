@@ -8,7 +8,7 @@ CONF_FAMILIA_ID = "familia_id"
 CONF_INTERVALO = "intervalo"
 
 # Consulta periódica de /hoy (DD-15). Con ETag, las respuestas sin cambios son un 304 sin cuerpo.
-INTERVALO_POR_DEFECTO = 30
+INTERVALO_POR_DEFECTO = 10
 INTERVALO_MINIMO = 10
 INTERVALO_MAXIMO = 600
 
