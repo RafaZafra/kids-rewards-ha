@@ -31,6 +31,11 @@ const ES = {
   pictogramas: "Tamaño de los pictogramas",
   hechas_abajo: "Las tareas hechas, al final",
   panel: "Nombre de este panel (para recordar el PIN)",
+  progreso: "La barra de progreso cuenta",
+  progreso_todas: "Todas las tareas",
+  progreso_obligatorias: "Las obligatorias y las opcionales hechas",
+  sin_obligatorias: "Hoy no tiene tareas obligatorias",
+  tap_action: "Al pulsar la tarjeta",
 };
 
 type Clave = keyof typeof ES;
@@ -63,6 +68,11 @@ const EN: Record<Clave, string> = {
   pictogramas: "Pictogram size",
   hechas_abajo: "Move done chores to the end",
   panel: "Name of this panel (to remember the PIN)",
+  progreso: "The progress bar counts",
+  progreso_todas: "All chores",
+  progreso_obligatorias: "Required chores and optional ones done",
+  sin_obligatorias: "No required chores today",
+  tap_action: "Tap action",
 };
 
 export function idioma(hass: HomeAssistant | undefined): "es" | "en" {

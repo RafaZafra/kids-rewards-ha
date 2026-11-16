@@ -60,7 +60,15 @@ panel: Tablet de la cocina   # nombre con el que el panel recuerda el PIN
 ```yaml
 type: custom:kids-rewards-hijo-card
 hijo: Lucía
+mostrar_saldos: true      # por defecto
+mostrar_rachas: true      # por defecto
+progreso: obligatorias    # todas (por defecto) u obligatorias
+tap_action:               # opcional: cualquier acción de Home Assistant
+  action: navigate
+  navigation_path: /tareas/lucia
 ```
+
+Ocupa 6 columnas de la cuadrícula y se puede estrechar hasta 3; el nombre se ajusta al ancho y, si es muy estrecha, el avatar pasa encima. Con `progreso: obligatorias`, la barra cuenta las tareas obligatorias y solo las opcionales que ya ha hecho: con dos obligatorias y una hecha, 1 de 2; si además hace una opcional, 2 de 3. Así, quien tiene tareas ocasionales puede llegar al final.
 
 Los colores siguen el tema de Home Assistant; el de acción, el de pendiente y el fondo de las tareas se cambian con `--kr-color-accion`, `--kr-color-pendiente` y `--kr-color-fondo-tarea`. El avatar de cada hijo es un emoji o un nombre del catálogo (`zorro`, `panda`, `leon`, `tigre`, `oso`, `conejo`…, en español o en inglés); si no se reconoce, se muestra la inicial.
 

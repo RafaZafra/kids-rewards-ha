@@ -15,6 +15,8 @@ export interface Tarea {
   estado: EstadoTarea;
   /** Marcada hoy y sin verificar por un padre: el panel puede desmarcarla (D74). */
   se_puede_deshacer: boolean;
+  /** Las opcionales solo suman si se hacen; sin el dato (integración antigua), obligatoria. */
+  es_obligatoria: boolean;
 }
 
 export interface Saldo {
@@ -84,6 +86,7 @@ export function hijosDe(hass: HomeAssistant): Hijo[] {
           valor: numero(t.valor),
           estado: (t.estado === "aprobado" || t.estado === "pendiente" ? t.estado : null) as EstadoTarea,
           se_puede_deshacer: t.se_puede_deshacer === true,
+          es_obligatoria: t.es_obligatoria !== false,
         })),
         saldos: [],
         rachas: [],
@@ -155,4 +158,15 @@ export function avatar(hijo: Hijo): string {
   if (a !== null && [...a].length <= 2) return a;
   const emoji = a !== null ? AVATARES[clave(a)] : undefined;
   return emoji ?? (hijo.nombre[0] ?? "?").toLocaleUpperCase();
+}
+
+export type ModoProgreso = "todas" | "obligatorias";
+
+/**
+ * Progreso de hoy. Con "obligatorias", las opcionales solo cuentan cuando están hechas:
+ * con dos obligatorias y una hecha, 1 de 2; si además hace una opcional, 2 de 3.
+ */
+export function progreso(tareas: Tarea[], modo: ModoProgreso = "todas"): { hechas: number; total: number } {
+  const cuentan = modo === "obligatorias" ? tareas.filter((x) => x.es_obligatoria || x.estado !== null) : tareas;
+  return { hechas: cuentan.filter((x) => x.estado !== null).length, total: cuentan.length };
 }

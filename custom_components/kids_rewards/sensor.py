@@ -153,6 +153,7 @@ class SensorTareasHoy(EntidadHijo, SensorEntity):
                     "nombre": t["nombre"],
                     "pictograma": t.get("pictograma"),
                     "valor": t.get("valor"),
+                    "es_obligatoria": bool(t.get("es_obligatoria", True)),
                     "estado": (t.get("completado") or {}).get("estado"),
                     "se_puede_deshacer": bool((t.get("completado") or {}).get("se_puede_deshacer")),
                 }

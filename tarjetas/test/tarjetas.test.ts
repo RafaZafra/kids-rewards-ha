@@ -146,7 +146,42 @@ describe("kids-rewards-hijo-card", () => {
     document.body.appendChild(el);
     await el.updateComplete;
 
-    const textos = [...el.shadowRoot!.querySelectorAll(".resumen")].map((n) => n.textContent!.trim());
-    expect(textos).toEqual(["⭐ 128 · 45 min · 🔥 6", "1 de 2 hoy"]);
+    const saldos = [...el.shadowRoot!.querySelectorAll(".saldos span")].map((n) => n.textContent!.trim());
+    expect(saldos).toEqual(["⭐ 128", "45 min", "🔥 6"]);
+    expect(el.shadowRoot!.querySelector(".barra + .resumen")!.textContent!.trim()).toBe("1 de 2 hoy");
+    expect(el.shadowRoot!.querySelector("ha-card")!.getAttribute("role")).toBeNull();
+  });
+
+  it("oculta saldos y racha, y cuenta las opcionales solo si están hechas", async () => {
+    const { hass } = hassFalso();
+    // El baño de Lucía pasa a ser opcional y sin hacer: queda 1 de 1.
+    const tareas = hass.states["sensor.lucia_tareas_hoy"].attributes.tareas as Array<Record<string, unknown>>;
+    tareas[1].es_obligatoria = false;
+    const el = document.createElement("kids-rewards-hijo-card") as TarjetaHijo;
+    el.setConfig({ type: "custom:kids-rewards-hijo-card", hijo: "lucía", mostrar_saldos: false, mostrar_rachas: false, progreso: "obligatorias" });
+    el.hass = hass;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    expect(el.shadowRoot!.querySelector(".saldos")).toBeNull();
+    expect(el.shadowRoot!.querySelector(".barra + .resumen")!.textContent!.trim()).toBe("1 de 1 hoy");
+  });
+
+  it("al pulsarla lanza la acción configurada de Home Assistant", async () => {
+    const el = document.createElement("kids-rewards-hijo-card") as TarjetaHijo;
+    el.setConfig({ type: "custom:kids-rewards-hijo-card", hijo: "lucía", tap_action: { action: "navigate", navigation_path: "/tareas/lucia" } });
+    el.hass = hassFalso().hass;
+    document.body.appendChild(el);
+    await el.updateComplete;
+    const acciones: CustomEvent[] = [];
+    el.addEventListener("hass-action", (e) => acciones.push(e as CustomEvent));
+
+    const tarjeta = el.shadowRoot!.querySelector("ha-card") as HTMLElement;
+    expect(tarjeta.getAttribute("role")).toBe("button");
+    tarjeta.click();
+    tarjeta.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+
+    expect(acciones.map((e) => e.detail.action)).toEqual(["tap", "tap"]);
+    expect(acciones[0].detail.config.tap_action.navigation_path).toBe("/tareas/lucia");
   });
 });

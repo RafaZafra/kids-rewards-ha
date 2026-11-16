@@ -93,6 +93,7 @@ async def test_desmarcar_tarea_con_pin(hass: HomeAssistant, entrada, aioclient_m
     llamada = next(c for c in aioclient_mock.mock_calls if c[0] == "POST")
     assert llamada[2] == {"pin": "1234"}
     assert hass.states.get("sensor.lucia_tareas_hoy").attributes["tareas"][1]["se_puede_deshacer"] is True
+    assert [t["es_obligatoria"] for t in hass.states.get("sensor.lucia_tareas_hoy").attributes["tareas"]] == [True, False]
 
 
 async def test_lo_verificado_por_un_padre_no_se_desmarca(hass: HomeAssistant, entrada, aioclient_mock, hoy) -> None:
