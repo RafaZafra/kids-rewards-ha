@@ -51,6 +51,6 @@ describe("progreso", () => {
   });
 
   it("sin el dato de la integración, la tarea es obligatoria", () => {
-    expect(hijosDe(hassFalso().hass)[0].tareas.every((t) => t.es_obligatoria)).toBe(true);
+    expect(hijosDe(hassFalso().hass)[0].tareas.map((t) => [t.nombre, t.es_obligatoria])).toEqual([["Cama", true], ["Baño", false]]);
   });
 });

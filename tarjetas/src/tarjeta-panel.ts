@@ -23,6 +23,8 @@ interface ConfigPanel extends ConfigTarjeta {
   pictogramas?: "normal" | "grande";
   /** Las tareas hechas bajan al final; si no, todas en el orden de la familia (D75). */
   hechas_abajo?: boolean;
+  /** 📌 tras el nombre de las tareas obligatorias. */
+  marcar_obligatorias?: boolean;
   panel?: string;
 }
 
@@ -85,6 +87,7 @@ export class TarjetaPanel extends LitElement {
         { name: "mostrar_rachas", selector: { boolean: {} } },
         { name: "pictogramas", selector: { select: { options: ["normal", "grande"], mode: "dropdown" } } },
         { name: "hechas_abajo", selector: { boolean: {} } },
+        { name: "marcar_obligatorias", selector: { boolean: {} } },
         { name: "panel", selector: { text: {} } },
       ],
       computeLabel: (s: { name: string }) => t(undefined, s.name as Parameters<typeof t>[1]),
@@ -92,7 +95,7 @@ export class TarjetaPanel extends LitElement {
   }
 
   setConfig(config: ConfigPanel): void {
-    this._config = { mostrar_saldos: true, mostrar_rachas: true, pictogramas: "normal", hechas_abajo: true, ...config };
+    this._config = { mostrar_saldos: true, mostrar_rachas: true, pictogramas: "normal", hechas_abajo: true, marcar_obligatorias: true, ...config };
   }
 
   getCardSize(): number {
@@ -222,7 +225,11 @@ export class TarjetaPanel extends LitElement {
     return html`
       <div class="tarea ${tarea.estado ?? ""} ${this._config.pictogramas === "grande" ? "grande" : ""}">
         <span class="picto" aria-hidden="true">${tarea.pictograma ?? "•"}</span>
-        <span class="nombre-tarea">${tarea.nombre}</span>
+        <span class="nombre-tarea"
+          >${tarea.nombre}${tarea.es_obligatoria && this._config.marcar_obligatorias !== false
+            ? html` <span class="obligatoria" role="img" title=${t(this.hass, "obligatoria")} aria-label=${t(this.hass, "obligatoria")}>📌</span>`
+            : nothing}</span
+        >
         ${tarea.estado === null
           ? html`<button
               class="marcar"
@@ -340,6 +347,9 @@ export class TarjetaPanel extends LitElement {
       .tarea.grande .picto {
         font-size: 32px;
         width: 40px;
+      }
+      .obligatoria {
+        font-size: 0.8em;
       }
       .nombre-tarea {
         flex: 1;

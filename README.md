@@ -55,6 +55,8 @@ hechas_abajo: true           # las hechas, al final; false: todas en el orden de
 panel: Tablet de la cocina   # nombre con el que el panel recuerda el PIN
 ```
 
+En el panel, las tareas obligatorias llevan 📌 tras el nombre; se quita con `marcar_obligatorias: false`.
+
 **Un hijo** (`custom:kids-rewards-hijo-card`): versión compacta con saldos, racha y progreso de hoy.
 
 ```yaml

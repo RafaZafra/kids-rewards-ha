@@ -25,6 +25,9 @@ beforeEach(() => {
   localStorage.clear();
 });
 
+const nombresTareas = (el: TarjetaPanel) =>
+  [...[...el.shadowRoot!.querySelectorAll(".columna")][0].querySelectorAll(".nombre-tarea")].map((n) => n.textContent!.replace(/\s+/g, " ").trim());
+
 describe("kids-rewards-panel-card", () => {
   it("pinta una columna por hijo con saldos, racha y tareas", async () => {
     const el = await panel();
@@ -90,9 +93,14 @@ describe("kids-rewards-panel-card", () => {
   });
 
   it("las hechas bajan al final, salvo que el panel diga otra cosa (D75)", async () => {
-    const nombres = (el: TarjetaPanel) => [...el.shadowRoot!.querySelectorAll(".columna")][0].querySelectorAll(".nombre-tarea");
-    expect([...nombres(await panel())].map((n) => n.textContent)).toEqual(["Baño", "Cama"]);
-    expect([...nombres(await panel(hassFalso().hass, { hechas_abajo: false }))].map((n) => n.textContent)).toEqual(["Cama", "Baño"]);
+    expect(nombresTareas(await panel())).toEqual(["Baño", "Cama 📌"]);
+    expect(nombresTareas(await panel(hassFalso().hass, { hechas_abajo: false }))).toEqual(["Cama 📌", "Baño"]);
+  });
+
+  it("marca las obligatorias con 📌, salvo que el panel diga otra cosa", async () => {
+    const el = await panel();
+    expect(el.shadowRoot!.querySelector(".obligatoria")!.getAttribute("aria-label")).toBe("Obligatoria");
+    expect(nombresTareas(await panel(hassFalso().hass, { marcar_obligatorias: false }))).toEqual(["Baño", "Cama"]);
   });
 
   it("pulsar Hecho llama al servicio", async () => {

@@ -36,6 +36,8 @@ const ES = {
   progreso_obligatorias: "Las obligatorias y las opcionales hechas",
   sin_obligatorias: "Hoy no tiene tareas obligatorias",
   tap_action: "Al pulsar la tarjeta",
+  obligatoria: "Obligatoria",
+  marcar_obligatorias: "Marcar las tareas obligatorias con 📌",
 };
 
 type Clave = keyof typeof ES;
@@ -73,6 +75,8 @@ const EN: Record<Clave, string> = {
   progreso_obligatorias: "Required chores and optional ones done",
   sin_obligatorias: "No required chores today",
   tap_action: "Tap action",
+  obligatoria: "Required",
+  marcar_obligatorias: "Mark required chores with 📌",
 };
 
 export function idioma(hass: HomeAssistant | undefined): "es" | "en" {
