@@ -108,5 +108,6 @@ class CoordinadorHoy(DataUpdateCoordinator[dict[str, Any]]):
         return next((h for h in (self.data or {}).get("hijos", []) if h["id"] == hijo_id), None)
 
     async def refrescar_ya(self) -> None:
-        """Tras marcar: pide /hoy sin esperar al siguiente intervalo."""
-        await self.async_request_refresh()
+        """Tras marcar: pide /hoy ya, sin el antirrebote de async_request_refresh (10 s), para que
+        las entidades estén al día cuando responde el servicio y la tarjeta no vuelva a ofrecer «Hecho»."""
+        await self.async_refresh()

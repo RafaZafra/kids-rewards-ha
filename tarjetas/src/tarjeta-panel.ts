@@ -2,7 +2,8 @@
  * kids-rewards-panel-card: panel familiar (W-27). Una columna por hijo con sus
  * tareas de hoy; pulsar «Hecho» marca la tarea, pidiendo el PIN si hace falta.
  * Pulsar la marca de una tarea hecha hoy que nadie ha verificado pregunta si se
- * desmarca (D74).
+ * desmarca (D74). Al pulsar, la tarea cambia al momento, sin esperar al servidor;
+ * si falla, vuelve como estaba y sale el error.
  */
 
 import { LitElement, css, html, nothing } from "lit";
@@ -11,7 +12,7 @@ import { base } from "./estilos";
 import type { ConfigTarjeta, HomeAssistant } from "./ha";
 import { icono } from "./iconos";
 import { Marcador, almacenDelNavegador, type PinIntroducido } from "./marcar";
-import { avatar, filtrar, hijosDe, rachaPrincipal, type Hijo, type Saldo, type Tarea } from "./modelo";
+import { avatar, filtrar, hijosDe, rachaPrincipal, type EstadoTarea, type Hijo, type Saldo, type Tarea } from "./modelo";
 import { TecladoPin } from "./teclado-pin";
 import { nombreDia, t } from "./textos";
 
@@ -42,6 +43,29 @@ interface PeticionPin {
   mensaje: string;
 }
 
+/** Lo que el panel muestra de una tarea antes de que la entidad lo refleje. */
+interface Optimista {
+  estado: EstadoTarea;
+  /** Instante (ms) en que se deja de forzar si la entidad no ha cambiado. */
+  hasta: number;
+}
+
+/** Segundos que se mantiene el estado optimista si la entidad no llega a reflejarlo. */
+const SEGUNDOS_OPTIMISTA = 30;
+
+/**
+ * La tarea con el estado optimista mientras la entidad no lo refleje: al marcar, hasta que
+ * deja de estar sin hacer; al desmarcar, hasta que vuelve a estar sin hacer.
+ */
+export function conOptimista(tarea: Tarea, optimista: Optimista | undefined, ahora: number): Tarea {
+  if (optimista === undefined || ahora >= optimista.hasta || reflejado(tarea, optimista)) return tarea;
+  return { ...tarea, estado: optimista.estado, se_puede_deshacer: optimista.estado !== null || tarea.se_puede_deshacer };
+}
+
+function reflejado(tarea: Tarea, optimista: Optimista): boolean {
+  return (optimista.estado === null) === (tarea.estado === null);
+}
+
 /** Segundos que se ofrece «Desmarcar» antes de volver a la marca. */
 const SEGUNDOS_CONFIRMAR = 6;
 /** Segundos que se ve la nota de que una tarea solo la desmarca un padre. */
@@ -60,6 +84,7 @@ export class TarjetaPanel extends LitElement {
     _pin: { state: true },
     _confirmar: { state: true },
     _aviso: { state: true },
+    _optimistas: { state: true },
   };
 
   hass?: HomeAssistant;
@@ -70,6 +95,9 @@ export class TarjetaPanel extends LitElement {
   /** La tarea (hijo|asignación) que pregunta si se desmarca. */
   _confirmar: string | null = null;
   _aviso: string | null = null;
+  /** Por hijo|asignación, el estado que se muestra antes de que llegue a la entidad. */
+  _optimistas = new Map<string, Optimista>();
+  private _temporizadorOptimista?: ReturnType<typeof setTimeout>;
   private _temporizadorAviso?: ReturnType<typeof setTimeout>;
   private _ocupadoPin = false;
   private _temporizador?: ReturnType<typeof setTimeout>;
@@ -126,6 +154,37 @@ export class TarjetaPanel extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     clearTimeout(this._temporizador);
+    clearTimeout(this._temporizadorOptimista);
+  }
+
+  private optimista(clave: string, estado: EstadoTarea | undefined): void {
+    const resto = new Map(this._optimistas);
+    if (estado === undefined) resto.delete(clave);
+    else resto.set(clave, { estado, hasta: Date.now() + SEGUNDOS_OPTIMISTA * 1000 });
+    this._optimistas = resto;
+    // Para volver a pintar al caducar, aunque Home Assistant no mande nada.
+    clearTimeout(this._temporizadorOptimista);
+    if (resto.size > 0) this._temporizadorOptimista = setTimeout(() => this.limpiarOptimistas(), SEGUNDOS_OPTIMISTA * 1000 + 100);
+  }
+
+  /** Quita los optimistas que la entidad ya refleja o que han caducado (los de una petición en curso se quedan). */
+  private limpiarOptimistas(): void {
+    if (this._optimistas.size === 0 || this.hass === undefined) return;
+    const ahora = Date.now();
+    const tareas = new Map<string, Tarea>();
+    for (const h of hijosDe(this.hass)) for (const x of h.tareas) tareas.set(`${h.id}|${x.asignacion_id}`, x);
+    const resto = new Map(
+      [...this._optimistas].filter(([clave, o]) => {
+        if (this._ocupadas.has(clave)) return true;
+        const tarea = tareas.get(clave);
+        return tarea !== undefined && ahora < o.hasta && !reflejado(tarea, o);
+      }),
+    );
+    if (resto.size !== this._optimistas.size) this._optimistas = resto;
+  }
+
+  willUpdate(cambios: Map<string, unknown>): void {
+    if (cambios.has("hass")) this.limpiarOptimistas();
   }
 
   private async marcar(hijo: Hijo, tarea: Tarea, pin?: PinIntroducido, accion: Accion = "marcar"): Promise<void> {
@@ -134,6 +193,8 @@ export class TarjetaPanel extends LitElement {
     this._ocupadas = new Set(this._ocupadas).add(clave);
     this._errores.delete(hijo.id);
     if (pin !== undefined) this._ocupadoPin = true;
+    // Al momento, sin esperar al servidor: si falla, se deshace más abajo.
+    this.optimista(clave, accion === "marcar" ? "aprobado" : null);
     try {
       const r =
         accion === "marcar"
@@ -141,8 +202,16 @@ export class TarjetaPanel extends LitElement {
           : await this.marcador.desmarcar(hijo, tarea.asignacion_id, pin);
       if (r.ok) {
         this._pin = null;
+        // Si pide verificación, ⏳ en lugar de ✓.
+        if (accion === "marcar") this.optimista(clave, r.estado === "pendiente" ? "pendiente" : "aprobado");
         return;
       }
+      if (accion === "marcar" && r.codigo === "ya_marcado") {
+        // Ya estaba hecha (otro toque u otro dispositivo): se queda hecha, sin error.
+        this._pin = null;
+        return;
+      }
+      this.optimista(clave, undefined);
       if (r.codigo === "pin_necesario" || (pin !== undefined && r.codigo.startsWith("pin_"))) {
         this._pin = { hijo, asignacionId: tarea.asignacion_id, accion, mensaje: pin !== undefined ? r.detalle : "" };
         this.renderRoot.querySelector<TecladoPin>("kr-teclado-pin")?.reiniciar();
@@ -212,7 +281,10 @@ export class TarjetaPanel extends LitElement {
           ${dia !== null ? html`<span class="dia">${dia}</span>` : nothing}
         </div>
         ${hijo.tareas.length === 0 ? html`<p class="vacio">${t(this.hass, "sin_tareas")}</p>` : nothing}
-        ${ordenarTareas(hijo.tareas, this._config.hechas_abajo !== false).map((tarea) => this.fila(hijo, tarea))}
+        ${ordenarTareas(
+          hijo.tareas.map((x) => conOptimista(x, this._optimistas.get(`${hijo.id}|${x.asignacion_id}`), Date.now())),
+          this._config.hechas_abajo !== false,
+        ).map((tarea) => this.fila(hijo, tarea))}
         ${this._aviso?.startsWith(`${hijo.id}|`) ? html`<p class="aviso" role="status">${t(this.hass, "solo_padres")}</p>` : nothing}
         ${error ? html`<p class="error" role="alert">${error}</p>` : nothing}
       </section>
@@ -261,7 +333,8 @@ export class TarjetaPanel extends LitElement {
   private marca(tarea: Tarea, clave: string, ocupada: boolean) {
     const pendiente = tarea.estado === "pendiente";
     const texto = t(this.hass, pendiente ? "pendiente" : "hecha");
-    const simbolo = ocupada ? "…" : pendiente ? "⏳" : "✓";
+    // Mientras responde el servidor, la marca ya se ve (optimista), pero no se puede tocar.
+    const simbolo = pendiente ? "⏳" : "✓";
     if (!tarea.se_puede_deshacer) {
       // La marcó o verificó un padre (D74): candado y, al tocarla, una nota que lo explica.
       const titulo = `${texto} · ${t(this.hass, "verificada")}`;

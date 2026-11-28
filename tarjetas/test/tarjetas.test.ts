@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import "../src/index";
 import type { TarjetaHijo } from "../src/tarjeta-hijo";
-import type { TarjetaPanel } from "../src/tarjeta-panel";
+import { conOptimista, type TarjetaPanel } from "../src/tarjeta-panel";
 import { hassFalso } from "./hass";
 
 const esperar = async (el: { updateComplete: Promise<unknown> }) => {
@@ -133,7 +133,40 @@ describe("kids-rewards-panel-card", () => {
     expect(el.shadowRoot!.querySelector("kr-teclado-pin")).toBeNull();
   });
 
-  it("muestra el error de la API en la columna del hijo", async () => {
+  it("si falla, la tarea vuelve a estar sin hacer y sale el error en la columna del hijo", async () => {
+    const { hass } = hassFalso(async () => {
+      throw { translation_placeholders: { codigo: "sin_conexion", detalle: "Sin conexión con el servidor." } };
+    });
+    const el = await panel(hass, { hijos: ["Lucía"] });
+
+    el.shadowRoot!.querySelector<HTMLButtonElement>("button.marcar")!.click();
+    await esperar(el);
+
+    expect(el.shadowRoot!.querySelector(".error")!.textContent).toBe("Sin conexión con el servidor.");
+    expect(el.shadowRoot!.querySelector("button.marcar")).not.toBeNull();
+  });
+
+  it("pulsar Hecho la marca al momento, sin esperar al servidor", async () => {
+    let responder!: (v: unknown) => void;
+    const { hass } = hassFalso(() => new Promise((r) => (responder = r)));
+    const el = await panel(hass, { hijos: ["Lucía"] });
+
+    el.shadowRoot!.querySelector<HTMLButtonElement>("button.marcar")!.click();
+    await esperar(el);
+
+    // Sin respuesta aún: ya no hay «Hecho» que volver a pulsar.
+    expect(el.shadowRoot!.querySelector("button.marcar")).toBeNull();
+    expect(el.shadowRoot!.querySelectorAll(".tarea.aprobado")).toHaveLength(2);
+
+    responder({ response: { estado: "pendiente" } });
+    await esperar(el);
+
+    // Pide verificación: ⏳, y sigue sin «Hecho» aunque la entidad aún no haya cambiado.
+    expect(el.shadowRoot!.querySelector("button.marcar")).toBeNull();
+    expect(el.shadowRoot!.querySelector(".tarea.pendiente")).not.toBeNull();
+  });
+
+  it("si ya estaba marcada (ya_marcado), se queda hecha y sin error", async () => {
     const { hass } = hassFalso(async () => {
       throw { translation_placeholders: { codigo: "ya_marcado", detalle: "Ya estaba marcada." } };
     });
@@ -142,7 +175,20 @@ describe("kids-rewards-panel-card", () => {
     el.shadowRoot!.querySelector<HTMLButtonElement>("button.marcar")!.click();
     await esperar(el);
 
-    expect(el.shadowRoot!.querySelector(".error")!.textContent).toBe("Ya estaba marcada.");
+    expect(el.shadowRoot!.querySelector(".error")).toBeNull();
+    expect(el.shadowRoot!.querySelector("button.marcar")).toBeNull();
+  });
+
+  it("desmarcar la deja sin hacer al momento", async () => {
+    const { hass } = hassFalso(() => new Promise(() => {}));
+    const el = await panel(hass, { hijos: ["Lucía"] });
+
+    el.shadowRoot!.querySelector<HTMLButtonElement>("button.marca.boton")!.click();
+    await esperar(el);
+    el.shadowRoot!.querySelector<HTMLButtonElement>("button.desmarcar")!.click();
+    await esperar(el);
+
+    expect(el.shadowRoot!.querySelectorAll("button.marcar")).toHaveLength(2);
   });
 });
 
@@ -191,5 +237,17 @@ describe("kids-rewards-hijo-card", () => {
 
     expect(acciones.map((e) => e.detail.action)).toEqual(["tap", "tap"]);
     expect(acciones[0].detail.config.tap_action.navigation_path).toBe("/tareas/lucia");
+  });
+});
+
+describe("conOptimista", () => {
+  const tarea = { asignacion_id: "a", nombre: "Cama", pictograma: null, valor: 1, estado: null, se_puede_deshacer: false, es_obligatoria: true } as const;
+
+  it("muestra el estado optimista hasta que la entidad lo refleja o caduca", () => {
+    const o = { estado: "aprobado" as const, hasta: 1000 };
+    expect(conOptimista(tarea, o, 0)).toMatchObject({ estado: "aprobado", se_puede_deshacer: true });
+    expect(conOptimista({ ...tarea, estado: "pendiente" }, o, 0).estado).toBe("pendiente");
+    expect(conOptimista(tarea, o, 1000).estado).toBeNull();
+    expect(conOptimista(tarea, undefined, 0).estado).toBeNull();
   });
 });
