@@ -1,18 +1,34 @@
 blueprint:
-  name: Kids Rewards — avisos a un padre
+  name: Kids Rewards — avisos a los padres
   description: >-
-    Avisa en el móvil a un padre de las tareas que esperan su verificación (RF-AVI-01).
+    Avisa en el móvil a los padres de las tareas que esperan su verificación (RF-AVI-01).
     Al momento, con cada tarea marcada, o con un resumen del día. Mientras quede algo
     por verificar, recuerda cada pocas horas, nunca en las horas de silencio: el primer
-    recordatorio de la mañana agrupa lo que llegó de noche. Crea una automatización por padre.
+    recordatorio de la mañana agrupa lo que llegó de noche. Se elige a quién avisar por
+    persona (se mira qué móviles tiene en cada momento, así que cambiar de móvil no
+    rompe nada) y, si hace falta, móviles sueltos. Varios padres con los mismos ajustes
+    caben en una sola automatización; con ajustes distintos, una por padre.
   domain: automation
   source_url: https://github.com/RafaZafra/kids-rewards-ha/blob/main/blueprints/automation/kids_rewards/avisos_padres.yaml
   input:
+    personas:
+      name: Personas
+      description: >-
+        Se avisa a los móviles con la app de Home Assistant que cada una tenga como
+        rastreador (Ajustes → Personas). Al cambiar de móvil, basta con poner el nuevo ahí.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: person
     movil:
-      name: Móvil del padre
-      description: Dispositivo con la app de Home Assistant.
+      name: Móviles sueltos
+      description: Además de los de las personas (o en su lugar).
+      default: []
       selector:
         device:
+          multiple: true
           filter:
             - integration: mobile_app
     por_verificar:
@@ -64,6 +80,8 @@ mode: queued
 max: 20
 
 variables:
+  personas: !input personas
+  moviles: !input movil
   sensor: !input por_verificar
   modo: !input modo
   cada_horas: !input cada_horas
@@ -74,6 +92,25 @@ variables:
     {% for p in pendientes[:8] %}{{ p.hijo }} · {{ p.tarea }}{{ '' if p.dia == state_attr(sensor, 'dia') else ' ('
     ~ p.dia[8:10] ~ '/' ~ p.dia[5:7] ~ ')' }}{{ '\n' if not loop.last }}{% endfor %}{{ '\n…y ' ~ (pendientes | count - 8)
     ~ ' más' if pendientes | count > 8 }}
+  # A quién avisar: los móviles (mobile_app) de los rastreadores de cada persona y los sueltos,
+  # sin repetir. Cada uno por su entidad notify; si no la tiene (Home Assistant antiguo),
+  # por el servicio notify.mobile_app_<móvil>.
+  destinos: >-
+    {%- set ns = namespace(dispositivos=[], entidades=[], servicios=[]) -%}
+    {%- for p in ([personas] if personas is string else personas or []) -%}
+      {%- for t in state_attr(p, 'device_trackers') or [] -%}
+        {%- set ns.dispositivos = ns.dispositivos + [device_id(t)] -%}
+      {%- endfor -%}
+    {%- endfor -%}
+    {%- set ns.dispositivos = ns.dispositivos + ([moviles] if moviles is string else moviles or []) -%}
+    {%- for d in ns.dispositivos | reject('none') | unique
+        if 'mobile_app' in (device_attr(d, 'identifiers') or []) | map('first') | list -%}
+      {%- set avisos = device_entities(d) | select('match', 'notify\\.') | list -%}
+      {%- if avisos -%}{%- set ns.entidades = ns.entidades + avisos -%}
+      {%- else -%}{%- set ns.servicios = ns.servicios + ['notify.mobile_app_' ~ (device_attr(d, 'name') | slugify)] -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {{ {'entidades': ns.entidades | unique | list, 'servicios': ns.servicios | unique | list} }}
 
 triggers:
   - trigger: event
@@ -92,44 +129,37 @@ conditions:
     before: !input silencio_desde
 
 actions:
-  - choose:
-      - conditions:
-          - condition: trigger
-            id: nueva
-          - condition: template
-            value_template: "{{ modo == 'al_momento' }}"
-        sequence:
-          - device_id: !input movil
-            domain: mobile_app
-            type: notify
-            title: Tarea por verificar
-            message: >-
-              {{ trigger.event.data.hijo }} ha hecho «{{ trigger.event.data.tarea }}».
-              {% if pendientes | count > 1 %}Tienes {{ pendientes | count }} por verificar.{% endif %}
-      - conditions:
-          - condition: trigger
-            id: resumen
-          - condition: template
-            value_template: "{{ modo == 'resumen_diario' }}"
-        sequence:
-          - device_id: !input movil
-            domain: mobile_app
-            type: notify
-            title: Resumen de hoy
-            message: |-
-              Tareas hechas: {{ state_attr(sensor, 'hechas_hoy') }} de {{ state_attr(sensor, 'total_hoy') }}.
-              {% if pendientes %}Por verificar ({{ pendientes | count }}):
-              {{ lista }}{% else %}Nada por verificar.{% endif %}
-      - conditions:
-          - condition: trigger
-            id: recordatorio
-          - condition: template
-            value_template: >-
-              {% set desde_fin = (now().hour - (hasta[:2] | int)) % 24 %}
-              {{ pendientes | count > 0 and cada_horas | int > 0 and desde_fin % (cada_horas | int) == 0 }}
-        sequence:
-          - device_id: !input movil
-            domain: mobile_app
-            type: notify
-            title: "Por verificar: {{ pendientes | count }}"
-            message: "{{ lista }}"
+  - variables:
+      aviso: >-
+        {%- if trigger.id == 'nueva' and modo == 'al_momento' -%}
+          {{ {'titulo': 'Tarea por verificar',
+              'mensaje': trigger.event.data.hijo ~ ' ha hecho «' ~ trigger.event.data.tarea ~ '».'
+                ~ (' Tienes ' ~ (pendientes | count) ~ ' por verificar.' if pendientes | count > 1 else '')} }}
+        {%- elif trigger.id == 'resumen' and modo == 'resumen_diario' -%}
+          {{ {'titulo': 'Resumen de hoy',
+              'mensaje': 'Tareas hechas: ' ~ state_attr(sensor, 'hechas_hoy') ~ ' de ' ~ state_attr(sensor, 'total_hoy') ~ '.\n'
+                ~ ('Por verificar (' ~ (pendientes | count) ~ '):\n' ~ lista if pendientes else 'Nada por verificar.')} }}
+        {%- elif trigger.id == 'recordatorio' and pendientes | count > 0 and cada_horas | int > 0
+          and ((now().hour - (hasta[:2] | int)) % 24) % (cada_horas | int) == 0 -%}
+          {{ {'titulo': 'Por verificar: ' ~ (pendientes | count), 'mensaje': lista} }}
+        {%- else -%}{{ {} }}{%- endif -%}
+  - condition: template
+    value_template: "{{ aviso.titulo is defined }}"
+  - if:
+      - condition: template
+        value_template: "{{ destinos.entidades | count > 0 }}"
+    then:
+      - action: notify.send_message
+        target:
+          entity_id: "{{ destinos.entidades }}"
+        data:
+          title: "{{ aviso.titulo }}"
+          message: "{{ aviso.mensaje }}"
+  - repeat:
+      for_each: "{{ destinos.servicios }}"
+      sequence:
+        - action: "{{ repeat.item }}"
+          continue_on_error: true
+          data:
+            title: "{{ aviso.titulo }}"
+            message: "{{ aviso.mensaje }}"

@@ -30,7 +30,12 @@ Al arrancar no se lanza nada: no hay con qué comparar. Cuando llega el evento, 
 
 ## Avisos a los padres
 
-El blueprint [`avisos_padres.yaml`](blueprints/automation/kids_rewards/avisos_padres.yaml) avisa en el móvil (app de Home Assistant) de lo que hay por verificar. Se crea una automatización por padre, con:
+El blueprint [`avisos_padres.yaml`](blueprints/automation/kids_rewards/avisos_padres.yaml) avisa en el móvil (app de Home Assistant) de lo que hay por verificar. Se elige a quién avisar:
+
+- **Personas**: se avisa a los móviles con la app que cada persona tenga como rastreador (Ajustes → Personas), mirados en cada aviso. Al cambiar de móvil, basta con poner el nuevo en la persona; la automatización no se toca.
+- **Móviles sueltos**: además de los de las personas, o en su lugar.
+
+Si varios padres quieren los mismos ajustes, caben en una sola automatización; si no, se crea una por padre. El aviso sale por la entidad `notify` de cada móvil, o por el servicio `notify.mobile_app_<móvil>` si el Home Assistant es antiguo y no la tiene. Los ajustes:
 
 - **Cuándo avisar**: al momento, con cada tarea por verificar, o un resumen del día a una hora (20:00 por defecto).
 - **Recordatorios**: mientras quede algo, cada 6 horas (o las que se elijan; 0 los desactiva), contando desde el fin del silencio.
