@@ -12,7 +12,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import ApiKidsRewards, ErrorApi, ErrorAutenticacion, ErrorConexion
-from .const import CONF_FAMILIA_ID, CONF_INTERVALO, DOMAIN, INTERVALO_MAXIMO, INTERVALO_MINIMO, INTERVALO_POR_DEFECTO
+from .const import CONF_FAMILIA_ID, CONF_INTERVALO, DOMAIN, INTERVALO_MAXIMO, INTERVALO_MINIMO, INTERVALO_POR_DEFECTO, SERVIDOR_POR_DEFECTO
 
 
 class FlujoKidsRewards(ConfigFlow, domain=DOMAIN):
@@ -31,7 +31,7 @@ class FlujoKidsRewards(ConfigFlow, domain=DOMAIN):
                     title=familia["nombre"],
                     data={CONF_URL: user_input[CONF_URL].rstrip("/"), CONF_TOKEN: user_input[CONF_TOKEN], CONF_FAMILIA_ID: familia["id"]},
                 )
-        esquema = vol.Schema({vol.Required(CONF_URL, default=(user_input or {}).get(CONF_URL, "")): str, vol.Required(CONF_TOKEN): str})
+        esquema = vol.Schema({vol.Required(CONF_URL, default=(user_input or {}).get(CONF_URL, SERVIDOR_POR_DEFECTO)): str, vol.Required(CONF_TOKEN): str})
         return self.async_show_form(step_id="user", data_schema=esquema, errors=errores)
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
@@ -48,6 +48,27 @@ class FlujoKidsRewards(ConfigFlow, domain=DOMAIN):
                     return self.async_abort(reason="otra_familia")
                 return self.async_update_reload_and_abort(entrada, data_updates={CONF_TOKEN: user_input[CONF_TOKEN]})
         return self.async_show_form(step_id="reauth_confirm", data_schema=vol.Schema({vol.Required(CONF_TOKEN): str}), errors=errores)
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Cambiar de servidor (por ejemplo, de uno de casa al de producción) sin perder las entidades.
+
+        El token es opcional: si se deja vacío, se prueba el de ahora en el servidor nuevo. Tiene que
+        ser de la misma familia que la entrada.
+        """
+        entrada = self._get_reconfigure_entry()
+        errores: dict[str, str] = {}
+        if user_input is not None:
+            url = user_input[CONF_URL].rstrip("/")
+            token = user_input.get(CONF_TOKEN) or entrada.data[CONF_TOKEN]
+            familia, errores = await self._comprobar(url, token)
+            if familia is not None:
+                if familia["id"] != entrada.unique_id:
+                    return self.async_abort(reason="otra_familia")
+                return self.async_update_reload_and_abort(entrada, data_updates={CONF_URL: url, CONF_TOKEN: token})
+        esquema = vol.Schema(
+            {vol.Required(CONF_URL, default=(user_input or {}).get(CONF_URL, entrada.data[CONF_URL])): str, vol.Optional(CONF_TOKEN): str}
+        )
+        return self.async_show_form(step_id="reconfigure", data_schema=esquema, errors=errores)
 
     async def _comprobar(self, url: str, token: str) -> tuple[dict[str, Any] | None, dict[str, str]]:
         api = ApiKidsRewards(async_get_clientsession(self.hass), url, token, self.hass.config.language[:2])

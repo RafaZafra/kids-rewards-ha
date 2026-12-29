@@ -15,6 +15,14 @@
         "data": {
           "token": "Token de Home Assistant"
         }
+      },
+      "reconfigure": {
+        "title": "Cambiar de servidor",
+        "description": "La URL del servidor de Kids Rewards. Deja el token vacío para seguir con el de ahora; si pones otro, tiene que ser de la misma familia.",
+        "data": {
+          "url": "URL del servidor",
+          "token": "Token de Home Assistant (opcional)"
+        }
       }
     },
     "error": {
@@ -25,7 +33,8 @@
     "abort": {
       "already_configured": "Esta familia ya está configurada.",
       "reauth_successful": "Token actualizado.",
-      "otra_familia": "Ese token es de otra familia."
+      "otra_familia": "Ese token es de otra familia.",
+      "reconfigure_successful": "Servidor actualizado."
     }
   },
   "options": {

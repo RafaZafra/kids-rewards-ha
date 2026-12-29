@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.kids_rewards.const import DOMAIN, INTERVALO_POR_DEFECTO, intervalo
+from custom_components.kids_rewards.const import DOMAIN, INTERVALO_POR_DEFECTO, SERVIDOR_POR_DEFECTO, intervalo
 
 from .conftest import FAMILIA, TOKEN, URL
 
@@ -78,3 +78,52 @@ async def test_las_opciones_guardadas_con_menos_salen_con_el_minimo(hass: HomeAs
     clave = next(iter(formulario["data_schema"].schema))
 
     assert clave.default() == 30
+
+
+def test_al_anadirla_sale_el_servidor_de_produccion() -> None:
+    assert SERVIDOR_POR_DEFECTO == "https://kids.zafrapolo.es"
+
+
+async def reconfigurar(hass: HomeAssistant, entrada: MockConfigEntry, datos: dict):
+    flujo = await entrada.start_reconfigure_flow(hass)
+    assert flujo["type"] is FlowResultType.FORM
+    assert flujo["step_id"] == "reconfigure"
+    return await hass.config_entries.flow.async_configure(flujo["flow_id"], datos)
+
+
+async def test_reconfigurar_cambia_de_servidor_con_el_mismo_token(hass: HomeAssistant, aioclient_mock, entrada) -> None:
+    nuevo = "https://kids.ejemplo.test"
+    entrada.add_to_hass(hass)
+    aioclient_mock.get(f"{nuevo}/api/v1/token", json=TOKEN)
+    aioclient_mock.get(f"{nuevo}/api/v1/familias/{FAMILIA}/hoy", json={"dia": "2026-12-30", "hijos": []})
+
+    resultado = await reconfigurar(hass, entrada, {"url": nuevo + "/"})
+
+    assert resultado["type"] is FlowResultType.ABORT
+    assert resultado["reason"] == "reconfigure_successful"
+    assert entrada.data == {"url": nuevo, "token": "kr_ha_secreto", "familia_id": FAMILIA}
+    assert aioclient_mock.mock_calls[0][3]["Authorization"] == "Bearer kr_ha_secreto"
+
+
+async def test_reconfigurar_no_acepta_otra_familia(hass: HomeAssistant, aioclient_mock, entrada) -> None:
+    nuevo = "https://kids.ejemplo.test"
+    entrada.add_to_hass(hass)
+    aioclient_mock.get(f"{nuevo}/api/v1/token", json={**TOKEN, "familia": {**TOKEN["familia"], "id": "01JC8Z1N7QK3R5T8W2X4Y6A9ZZ"}})
+
+    resultado = await reconfigurar(hass, entrada, {"url": nuevo, "token": "kr_ha_otro"})
+
+    assert resultado["type"] is FlowResultType.ABORT
+    assert resultado["reason"] == "otra_familia"
+    assert entrada.data["url"] == URL
+
+
+async def test_reconfigurar_sin_conexion_deja_el_formulario(hass: HomeAssistant, aioclient_mock, entrada) -> None:
+    nuevo = "https://kids.ejemplo.test"
+    entrada.add_to_hass(hass)
+    aioclient_mock.get(f"{nuevo}/api/v1/token", exc=TimeoutError)
+
+    resultado = await reconfigurar(hass, entrada, {"url": nuevo})
+
+    assert resultado["type"] is FlowResultType.FORM
+    assert resultado["errors"] == {"base": "sin_conexion"}
+    assert entrada.data["url"] == URL

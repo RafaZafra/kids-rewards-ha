@@ -83,7 +83,9 @@ Los colores siguen el tema de Home Assistant; el de acción, el de pendiente y e
 
 1. Copia `custom_components/kids_rewards` en la carpeta `config/custom_components` de Home Assistant y reinicia.
 2. En la app de Kids Rewards, crea un token de Home Assistant (Configuración → Tokens).
-3. En Home Assistant: Ajustes → Dispositivos y servicios → Añadir integración → Kids Rewards, con la URL del servidor y el token.
+3. En Home Assistant: Ajustes → Dispositivos y servicios → Añadir integración → Kids Rewards, con la URL del servidor (sale escrita la de Kids Rewards, `https://kids.zafrapolo.es`) y el token.
+
+Para cambiar de servidor sin perder las entidades ni las automatizaciones: en la integración, ⋮ → Reconfigurar, con la URL nueva. El token se puede dejar vacío si sirve el mismo; si no, uno de la misma familia.
 
 Para actualizar, copia otra vez la carpeta. Si solo cambian las tarjetas (`www/`), basta con recargar el navegador del panel; si cambia el código en Python, hay que reiniciar Home Assistant, que no recarga el código de una integración en marcha.
 

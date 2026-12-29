@@ -4,6 +4,10 @@ from datetime import timedelta
 
 DOMAIN = "kids_rewards"
 
+# El servidor que sale escrito al añadir la integración: el de producción (H6.6 de kids-rewards).
+# Quien tenga su propio servidor lo cambia ahí, o después con «Reconfigurar».
+SERVIDOR_POR_DEFECTO = "https://kids.zafrapolo.es"
+
 CONF_FAMILIA_ID = "familia_id"
 CONF_INTERVALO = "intervalo"
 
