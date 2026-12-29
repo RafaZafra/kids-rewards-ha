@@ -1,10 +1,13 @@
 """Flujo de configuración (RF-HAS-01)."""
 
+from datetime import timedelta
+
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.kids_rewards.const import DOMAIN
+from custom_components.kids_rewards.const import DOMAIN, INTERVALO_POR_DEFECTO, intervalo
 
 from .conftest import FAMILIA, TOKEN, URL
 
@@ -51,3 +54,27 @@ async def test_una_familia_solo_se_configura_una_vez(hass: HomeAssistant, aiocli
 
     assert resultado["type"] is FlowResultType.ABORT
     assert resultado["reason"] == "already_configured"
+
+
+def test_el_intervalo_es_de_30_segundos_como_minimo() -> None:
+    """Cada consulta cuenta en el cupo de peticiones de la familia (D102)."""
+    assert INTERVALO_POR_DEFECTO == 30
+    assert intervalo(10) == timedelta(seconds=30)
+    assert intervalo(45) == timedelta(seconds=45)
+    assert intervalo(9999) == timedelta(seconds=600)
+
+
+async def test_las_opciones_guardadas_con_menos_salen_con_el_minimo(hass: HomeAssistant, aioclient_mock) -> None:
+    entrada = MockConfigEntry(
+        domain=DOMAIN,
+        title="Ejemplo",
+        unique_id=FAMILIA,
+        data={"url": URL, "token": "kr_ha_secreto", "familia_id": FAMILIA},
+        options={"intervalo": 10},
+    )
+    entrada.add_to_hass(hass)
+
+    formulario = await hass.config_entries.options.async_init(entrada.entry_id)
+    clave = next(iter(formulario["data_schema"].schema))
+
+    assert clave.default() == 30

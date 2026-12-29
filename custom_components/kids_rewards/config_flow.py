@@ -75,7 +75,8 @@ class OpcionesKidsRewards(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(data=user_input)
-        actual = self.config_entry.options.get(CONF_INTERVALO, INTERVALO_POR_DEFECTO)
+        # Las guardadas con el mínimo de antes (10) salen ya con el de ahora.
+        actual = max(INTERVALO_MINIMO, int(self.config_entry.options.get(CONF_INTERVALO, INTERVALO_POR_DEFECTO)))
         esquema = vol.Schema(
             {vol.Required(CONF_INTERVALO, default=actual): vol.All(vol.Coerce(int), vol.Range(min=INTERVALO_MINIMO, max=INTERVALO_MAXIMO))}
         )

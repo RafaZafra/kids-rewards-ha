@@ -7,9 +7,11 @@ DOMAIN = "kids_rewards"
 CONF_FAMILIA_ID = "familia_id"
 CONF_INTERVALO = "intervalo"
 
-# Consulta periódica de /hoy (DD-15). Con ETag, las respuestas sin cambios son un 304 sin cuerpo.
-INTERVALO_POR_DEFECTO = 10
-INTERVALO_MINIMO = 10
+# Consulta periódica de /hoy (DD-15). Con ETag, las respuestas sin cambios son un 304 sin cuerpo,
+# pero cuentan en el cupo de peticiones de la familia (D102): 30 segundos como mínimo y por defecto.
+# Una entrada guardada con menos se consulta cada 30 (intervalo()).
+INTERVALO_POR_DEFECTO = 30
+INTERVALO_MINIMO = 30
 INTERVALO_MAXIMO = 600
 
 SERVICIO_MARCAR = "marcar_tarea"
