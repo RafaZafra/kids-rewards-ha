@@ -1,117 +1,121 @@
-# Kids Rewards para Home Assistant
+# Kids Rewards for Home Assistant
 
-Integración de [Kids Rewards](https://kids.zafrapolo.es) para Home Assistant: las tareas de hoy, los saldos y las rachas de cada hijo como entidades, y un servicio para marcar tareas desde un panel familiar.
+🇪🇸 [Leer en español](README.es.md)
 
-> En beta. Se instala desde el Marketplace de Home Assistant (antes, HACS) como repositorio personalizado; todavía no sale en su buscador.
+[Kids Rewards](https://kids.zafrapolo.es) integration for Home Assistant: each child's chores for today, balances and streaks as entities, and a service to mark chores from a family dashboard.
 
-## Qué crea
+> In beta. Install it from the Home Assistant Marketplace (formerly HACS) as a custom repository; it doesn't show up in the Marketplace search yet.
 
-Por cada hijo, un dispositivo con:
+## What it creates
 
-| Entidad | Estado |
+For each child, a device with:
+
+| Entity | State |
 |---|---|
-| `sensor.<hijo>_<contador>` | Saldo de cada métrica (los puntos, con el nombre que ve el hijo) |
-| `sensor.<hijo>_tareas_hoy` | Tareas hechas hoy; la lista completa va en los atributos |
-| `sensor.<hijo>_racha_<regla>` | Longitud de cada racha |
-| `todo.<hijo>` | Las tareas de hoy, para la tarjeta de tareas estándar. Marcar un elemento marca la tarea |
+| `sensor.<child>_<metric>` | Balance of each metric (points, with the name the child sees) |
+| `sensor.<child>_chores_today` | Chores done today; the full list is in the attributes |
+| `sensor.<child>_streak_<rule>` | Length of each streak |
+| `todo.<child>` | Today's chores, for the standard to-do list card. Checking an item marks the chore |
 
-Y, para toda la familia, `sensor.<familia>_por_verificar`: cuántas tareas esperan la verificación de un padre, de cualquier día. Los atributos llevan la lista (`pendientes`, con el hijo, la tarea y el día) y las tareas hechas hoy (`hechas_hoy` de `total_hoy`).
+And, for the whole family, `sensor.<family>_awaiting_review`: how many chores are waiting for a parent to review them, from any day. The attributes hold the list (`pendientes`, with the child, the chore and the day) and the chores done today (`hechas_hoy` out of `total_hoy`).
 
-Los servicios `kids_rewards.marcar_tarea` y `kids_rewards.desmarcar_tarea`. Desmarcar deshace un marcado de hoy mientras ningún padre lo haya verificado (en los atributos de cada tarea, `se_puede_deshacer`); lo demás lo desmarca un padre desde la app. `marcar_tarea` (`hijo_id`, `asignacion_id` y, si el hijo tiene PIN, `pin` o `pin_recordado`). Devuelve el estado del completado y, con `recordar_pin`, la credencial para no volver a pedir el PIN en ese panel.
+Entity IDs follow the language Home Assistant had when the entities were created (in Spanish: `tareas_hoy`, `racha_<regla>` and `por_verificar`).
 
-### Eventos
+The services `kids_rewards.marcar_tarea` (mark chore) and `kids_rewards.desmarcar_tarea` (unmark chore). Unmarking undoes a mark from today as long as no parent has reviewed it (in each chore's attributes, `se_puede_deshacer`); anything else is unmarked by a parent from the app. `marcar_tarea` takes `hijo_id`, `asignacion_id` and, if the child has a PIN, `pin` or `pin_recordado`. It returns the state of the completion and, with `recordar_pin`, the credential so that dashboard doesn't ask for the PIN again.
 
-Para automatizaciones: cuando la integración ve algo nuevo entre dos consultas a la API, lanza
+### Events
 
-- `kids_rewards_tarea_marcada`: un hijo ha marcado una tarea de hoy (`hijo_id`, `hijo`, `asignacion_id`, `tarea`, `valor` y `estado`: `aprobado` o `pendiente`).
-- `kids_rewards_verificacion_pendiente`: hay una tarea nueva por verificar (`completado_id`, `hijo_id`, `hijo`, `tarea`, `dia` y `valor`).
+For automations: when the integration sees something new between two API updates, it fires
 
-Al arrancar no se lanza nada: no hay con qué comparar. Cuando llega el evento, los sensores ya están al día.
+- `kids_rewards_tarea_marcada`: a child has marked one of today's chores (`hijo_id`, `hijo`, `asignacion_id`, `tarea`, `valor` and `estado`: `aprobado` or `pendiente`).
+- `kids_rewards_verificacion_pendiente`: there is a new chore to review (`completado_id`, `hijo_id`, `hijo`, `tarea`, `dia` and `valor`).
 
-## Avisos a los padres
+Nothing is fired at startup: there is nothing to compare with. When the event arrives, the sensors are already up to date.
 
-El blueprint [`avisos_padres.yaml`](blueprints/automation/kids_rewards/avisos_padres.yaml) avisa en el móvil (app de Home Assistant) de lo que hay por verificar. Se elige a quién avisar:
+## Notifying parents
 
-- **Personas**: se avisa a los móviles con la app que cada persona tenga como rastreador (Ajustes → Personas), mirados en cada aviso. Al cambiar de móvil, basta con poner el nuevo en la persona; la automatización no se toca.
-- **Móviles sueltos**: además de los de las personas, o en su lugar.
+The blueprint [`avisos_padres.yaml`](blueprints/automation/kids_rewards/avisos_padres.yaml) (in Spanish for now) sends a notification to the phone (Home Assistant app) about chores waiting for review. You choose who gets it:
 
-Si varios padres quieren los mismos ajustes, caben en una sola automatización; si no, se crea una por padre. El aviso sale por la entidad `notify` de cada móvil, o por el servicio `notify.mobile_app_<móvil>` si el Home Assistant es antiguo y no la tiene. Los ajustes:
+- **People**: the phones with the app that each person has as a tracker (Settings → People), checked on each notification. When someone changes phones, just set the new one on the person; the automation stays the same.
+- **Individual phones**: in addition to the people's phones, or instead of them.
 
-- **Cuándo avisar**: al momento, con cada tarea por verificar, o un resumen del día a una hora (20:00 por defecto).
-- **Recordatorios**: mientras quede algo, cada 6 horas (o las que se elijan; 0 los desactiva), contando desde el fin del silencio.
-- **Horas de silencio**: de 22:00 a 08:00 por defecto no llega nada. El primer recordatorio de la mañana agrupa lo que se marcó de noche.
+If several parents want the same settings, one automation is enough; otherwise, create one per parent. The notification goes through each phone's `notify` entity, or through the `notify.mobile_app_<phone>` service on older Home Assistant versions that don't have it. The settings:
 
-Para importarlo: Ajustes → Automatizaciones → Blueprints → Importar, con la URL del archivo en GitHub, o copiándolo en `config/blueprints/automation/kids_rewards/`.
+- **When to notify**: right away, for each chore to review, or a daily summary at a set time (20:00 by default).
+- **Reminders**: while something is left, every 6 hours (or the hours you choose; 0 turns them off), counting from the end of the quiet hours.
+- **Quiet hours**: from 22:00 to 08:00 by default nothing arrives. The first reminder of the morning groups what was marked overnight.
 
-## Tarjetas
+To import it: Settings → Automations → Blueprints → Import, with the file's URL on GitHub, or copy it to `config/blueprints/automation/kids_rewards/`.
 
-La integración trae sus tarjetas y las carga sola en el frontend; no hay que añadir recursos.
+## Cards
 
-**Panel familiar** (`custom:kids-rewards-panel-card`): una columna por hijo con sus tareas de hoy, sus saldos y su racha. Pulsar «Hecho» marca la tarea; si el hijo tiene PIN, se pide con un teclado que puede recordarlo en ese panel. Pulsar la ✓ de una tarea que nadie ha verificado ofrece «Desmarcar» unos segundos. Con un solo hijo (`hijos: [Lucía]`) y sin `titulo`, la cabecera es la del hijo: sirve para poner un hijo por tarjeta.
+The integration ships its cards and loads them into the frontend by itself; there are no resources to add. The cards follow the Home Assistant user's language (English or Spanish); their options are named in Spanish, as below.
+
+**Family dashboard** (`custom:kids-rewards-panel-card`): one column per child with today's chores, balances and streak. Tapping «Done» marks the chore; if the child has a PIN, it's asked for with a keypad that can remember it on that dashboard. Tapping the ✓ of a chore nobody has reviewed offers «Undo» for a few seconds. With a single child (`hijos: [Lucía]`) and no `titulo`, the header is the child's: useful for one card per child.
 
 ```yaml
 type: custom:kids-rewards-panel-card
-titulo: Tareas de hoy        # opcional
-hijos: [Lucía, Pablo]        # opcional: por defecto, todos
-mostrar_saldos: true
-mostrar_rachas: true
-pictogramas: grande          # normal o grande
-hechas_abajo: true           # las hechas, al final; false: todas en el orden de la familia
-panel: Tablet de la cocina   # nombre con el que el panel recuerda el PIN
+titulo: Today's chores       # optional title
+hijos: [Lucía, Pablo]        # optional: all children by default
+mostrar_saldos: true         # show balances
+mostrar_rachas: true         # show streaks
+pictogramas: grande          # pictogram size: normal or grande (large)
+hechas_abajo: true           # done chores at the bottom; false: all in the family's order
+panel: Kitchen tablet        # name under which the dashboard remembers the PIN
 ```
 
-En el panel, las tareas obligatorias llevan 📌 tras el nombre; se quita con `marcar_obligatorias: false`.
+On the dashboard, mandatory chores have a 📌 after their name; turn it off with `marcar_obligatorias: false`.
 
-**Un hijo** (`custom:kids-rewards-hijo-card`): versión compacta con saldos, racha y progreso de hoy.
+**One child** (`custom:kids-rewards-hijo-card`): a compact card with balances, streak and today's progress.
 
 ```yaml
 type: custom:kids-rewards-hijo-card
 hijo: Lucía
-mostrar_saldos: true      # por defecto
-mostrar_rachas: true      # por defecto
-progreso: obligatorias    # todas (por defecto) u obligatorias
-tap_action:               # opcional: cualquier acción de Home Assistant
+mostrar_saldos: true      # show balances (default)
+mostrar_rachas: true      # show streaks (default)
+progreso: obligatorias    # todas (all, default) or obligatorias (mandatory)
+tap_action:               # optional: any Home Assistant action
   action: navigate
-  navigation_path: /tareas/lucia
+  navigation_path: /chores/lucia
 ```
 
-Ocupa 6 columnas de la cuadrícula y se puede estrechar hasta 3; el nombre se ajusta al ancho y, si es muy estrecha, el avatar pasa encima. Con `progreso: obligatorias`, la barra cuenta las tareas obligatorias y solo las opcionales que ya ha hecho: con dos obligatorias y una hecha, 1 de 2; si además hace una opcional, 2 de 3. Así, quien tiene tareas ocasionales puede llegar al final.
+It takes 6 grid columns and can shrink to 3; the name adapts to the width and, when it's very narrow, the avatar moves on top. With `progreso: obligatorias`, the bar counts the mandatory chores plus only the optional ones already done: with two mandatory chores and one done, 1 of 2; if the child also does an optional one, 2 of 3. That way, children with occasional chores can reach the end.
 
-Los colores siguen el tema de Home Assistant; el de acción, el de pendiente y el fondo de las tareas se cambian con `--kr-color-accion`, `--kr-color-pendiente` y `--kr-color-fondo-tarea`. El avatar de cada hijo es un emoji o un nombre del catálogo (`zorro`, `panda`, `leon`, `tigre`, `oso`, `conejo`…, en español o en inglés); si no se reconoce, se muestra la inicial.
+Colours follow the Home Assistant theme; the action colour, the pending colour and the chore background can be changed with `--kr-color-accion`, `--kr-color-pendiente` and `--kr-color-fondo-tarea`. Each child's avatar is an emoji or a name from the catalogue (`fox`, `panda`, `lion`, `tiger`, `bear`, `rabbit`…, in English or Spanish); if it isn't recognised, the initial is shown.
 
-## Instalación
+## Installation
 
-Desde el Marketplace (antes, HACS):
+From the Marketplace (formerly HACS):
 
-1. Marketplace → ⋮ → Repositorios personalizados: añade `https://github.com/RafaZafra/kids-rewards-ha` con el tipo «Integración».
-2. Busca «Kids Rewards» en el Marketplace, descárgala y reinicia Home Assistant.
+1. Marketplace → ⋮ → Custom repositories: add `https://github.com/RafaZafra/kids-rewards-ha` with the type «Integration».
+2. Search for «Kids Rewards» in the Marketplace, download it and restart Home Assistant.
 
-El icono de la integración sale a partir de Home Assistant 2026.3 (carpeta `brand/`).
+The integration's icon shows from Home Assistant 2026.3 on (`brand/` folder).
 
-A mano: copia `custom_components/kids_rewards` en la carpeta `config/custom_components` de Home Assistant y reinicia.
+By hand: copy `custom_components/kids_rewards` into Home Assistant's `config/custom_components` folder and restart.
 
-Después:
+Then:
 
-1. En la app de Kids Rewards, crea un token de Home Assistant (Configuración → Tokens).
-2. En Home Assistant: Ajustes → Dispositivos y servicios → Añadir integración → Kids Rewards, con la URL del servidor (sale escrita la de Kids Rewards, `https://kids.zafrapolo.es`) y el token.
+1. In the Kids Rewards app, create a Home Assistant token: More › Devices and sessions › New token, type «Home Assistant».
+2. In Home Assistant: Settings → Devices & services → Add integration → Kids Rewards, with the server URL (Kids Rewards' own, `https://kids.zafrapolo.es`, is filled in) and the token.
 
-Para cambiar de servidor sin perder las entidades ni las automatizaciones: en la integración, ⋮ → Reconfigurar, con la URL nueva. El token se puede dejar vacío si sirve el mismo; si no, uno de la misma familia.
+To change servers without losing the entities or automations: in the integration, ⋮ → Reconfigure, with the new URL. The token can be left empty if the same one works; otherwise, use one from the same family.
 
-Para actualizar: el Marketplace avisa de cada versión nueva (sus releases en GitHub); a mano, se copia otra vez la carpeta. Si solo cambian las tarjetas (`www/`), basta con recargar el navegador del panel; si cambia el código en Python, hay que reiniciar Home Assistant, que no recarga el código de una integración en marcha.
+To update: the Marketplace tells you about each new version (its GitHub releases); by hand, copy the folder again. If only the cards changed (`www/`), reloading the dashboard's browser is enough; if the Python code changed, restart Home Assistant, which doesn't reload the code of a running integration.
 
-La integración consulta la API cada 15 segundos (se cambia en las opciones, entre 15 y 600), cada casa en un momento distinto: tras la primera consulta espera un rato al azar, para que no consulten todas a la vez. Cuando nada ha cambiado, el servidor responde sin cuerpo, pero la consulta cuenta en el cupo de peticiones de la familia. Al marcar o desmarcar una tarea desde Home Assistant, la integración vuelve a consultar en el momento.
+The integration polls the API every 15 seconds (configurable in the options, from 15 to 600), each home at a different moment: after the first update it waits a random while, so that they don't all poll at once. When nothing has changed, the server replies with no body, but the request still counts towards the family's request quota. When a chore is marked or unmarked from Home Assistant, the integration updates right away.
 
-## Desarrollo
+## Development
 
 ```bash
-# Integración (Python 3.13)
+# Integration (Python 3.13)
 python3 -m venv .venv && .venv/bin/pip install -r requirements_test.txt
 .venv/bin/ruff check . && .venv/bin/pytest -q
 
-# Tarjetas (Node 22, TypeScript y Lit): el resultado va a custom_components/kids_rewards/www
+# Cards (Node 22, TypeScript and Lit): the build goes to custom_components/kids_rewards/www
 cd tarjetas && npm ci && npm run tipos && npm test && npm run build
 ```
 
-## Licencia
+## License
 
-MIT; ver [LICENSE](LICENSE).
+MIT; see [LICENSE](LICENSE).
