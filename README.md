@@ -1,6 +1,6 @@
 # Kids Rewards para Home Assistant
 
-Integración de [Kids Rewards](https://github.com/RafaZafra/kids-rewards) para Home Assistant: las tareas de hoy, los saldos y las rachas de cada hijo como entidades, y un servicio para marcar tareas desde un panel familiar.
+Integración de [Kids Rewards](https://kids.zafrapolo.es) para Home Assistant: las tareas de hoy, los saldos y las rachas de cada hijo como entidades, y un servicio para marcar tareas desde un panel familiar.
 
 > En desarrollo. Todavía no se distribuye por el Marketplace de Home Assistant (antes, HACS).
 
