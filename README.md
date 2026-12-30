@@ -86,6 +86,8 @@ Desde el Marketplace (antes, HACS):
 1. Marketplace → ⋮ → Repositorios personalizados: añade `https://github.com/RafaZafra/kids-rewards-ha` con el tipo «Integración».
 2. Busca «Kids Rewards» en el Marketplace, descárgala y reinicia Home Assistant.
 
+El icono de la integración sale a partir de Home Assistant 2026.3 (carpeta `brand/`).
+
 A mano: copia `custom_components/kids_rewards` en la carpeta `config/custom_components` de Home Assistant y reinicia.
 
 Después:
