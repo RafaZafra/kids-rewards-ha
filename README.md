@@ -109,3 +109,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements_test.txt
 # Tarjetas (Node 22, TypeScript y Lit): el resultado va a custom_components/kids_rewards/www
 cd tarjetas && npm ci && npm run tipos && npm test && npm run build
 ```
+
+## Licencia
+
+MIT; ver [LICENSE](LICENSE).
