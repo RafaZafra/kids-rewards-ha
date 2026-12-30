@@ -31,7 +31,8 @@ class FlujoKidsRewards(ConfigFlow, domain=DOMAIN):
                     title=familia["nombre"],
                     data={CONF_URL: user_input[CONF_URL].rstrip("/"), CONF_TOKEN: user_input[CONF_TOKEN], CONF_FAMILIA_ID: familia["id"]},
                 )
-        esquema = vol.Schema({vol.Required(CONF_URL, default=(user_input or {}).get(CONF_URL, SERVIDOR_POR_DEFECTO)): str, vol.Required(CONF_TOKEN): str})
+        url = (user_input or {}).get(CONF_URL, SERVIDOR_POR_DEFECTO)
+        esquema = vol.Schema({vol.Required(CONF_URL, default=url): str, vol.Required(CONF_TOKEN): str})
         return self.async_show_form(step_id="user", data_schema=esquema, errors=errores)
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
