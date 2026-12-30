@@ -2,7 +2,7 @@
 
 Integración de [Kids Rewards](https://kids.zafrapolo.es) para Home Assistant: las tareas de hoy, los saldos y las rachas de cada hijo como entidades, y un servicio para marcar tareas desde un panel familiar.
 
-> En desarrollo. Todavía no se distribuye por el Marketplace de Home Assistant (antes, HACS).
+> En beta. Se instala desde el Marketplace de Home Assistant (antes, HACS) como repositorio personalizado; todavía no sale en su buscador.
 
 ## Qué crea
 
@@ -79,15 +79,23 @@ Ocupa 6 columnas de la cuadrícula y se puede estrechar hasta 3; el nombre se aj
 
 Los colores siguen el tema de Home Assistant; el de acción, el de pendiente y el fondo de las tareas se cambian con `--kr-color-accion`, `--kr-color-pendiente` y `--kr-color-fondo-tarea`. El avatar de cada hijo es un emoji o un nombre del catálogo (`zorro`, `panda`, `leon`, `tigre`, `oso`, `conejo`…, en español o en inglés); si no se reconoce, se muestra la inicial.
 
-## Instalación manual
+## Instalación
 
-1. Copia `custom_components/kids_rewards` en la carpeta `config/custom_components` de Home Assistant y reinicia.
-2. En la app de Kids Rewards, crea un token de Home Assistant (Configuración → Tokens).
-3. En Home Assistant: Ajustes → Dispositivos y servicios → Añadir integración → Kids Rewards, con la URL del servidor (sale escrita la de Kids Rewards, `https://kids.zafrapolo.es`) y el token.
+Desde el Marketplace (antes, HACS):
+
+1. Marketplace → ⋮ → Repositorios personalizados: añade `https://github.com/RafaZafra/kids-rewards-ha` con el tipo «Integración».
+2. Busca «Kids Rewards» en el Marketplace, descárgala y reinicia Home Assistant.
+
+A mano: copia `custom_components/kids_rewards` en la carpeta `config/custom_components` de Home Assistant y reinicia.
+
+Después:
+
+1. En la app de Kids Rewards, crea un token de Home Assistant (Configuración → Tokens).
+2. En Home Assistant: Ajustes → Dispositivos y servicios → Añadir integración → Kids Rewards, con la URL del servidor (sale escrita la de Kids Rewards, `https://kids.zafrapolo.es`) y el token.
 
 Para cambiar de servidor sin perder las entidades ni las automatizaciones: en la integración, ⋮ → Reconfigurar, con la URL nueva. El token se puede dejar vacío si sirve el mismo; si no, uno de la misma familia.
 
-Para actualizar, copia otra vez la carpeta. Si solo cambian las tarjetas (`www/`), basta con recargar el navegador del panel; si cambia el código en Python, hay que reiniciar Home Assistant, que no recarga el código de una integración en marcha.
+Para actualizar: el Marketplace avisa de cada versión nueva (sus releases en GitHub); a mano, se copia otra vez la carpeta. Si solo cambian las tarjetas (`www/`), basta con recargar el navegador del panel; si cambia el código en Python, hay que reiniciar Home Assistant, que no recarga el código de una integración en marcha.
 
 La integración consulta la API cada 15 segundos (se cambia en las opciones, entre 15 y 600), cada casa en un momento distinto: tras la primera consulta espera un rato al azar, para que no consulten todas a la vez. Cuando nada ha cambiado, el servidor responde sin cuerpo, pero la consulta cuenta en el cupo de peticiones de la familia. Al marcar o desmarcar una tarea desde Home Assistant, la integración vuelve a consultar en el momento.
 
