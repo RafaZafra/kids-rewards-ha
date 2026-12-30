@@ -56,10 +56,10 @@ async def test_una_familia_solo_se_configura_una_vez(hass: HomeAssistant, aiocli
     assert resultado["reason"] == "already_configured"
 
 
-def test_el_intervalo_es_de_30_segundos_como_minimo() -> None:
+def test_el_intervalo_es_de_15_segundos_como_minimo() -> None:
     """Cada consulta cuenta en el cupo de peticiones por familia que tiene la API."""
-    assert INTERVALO_POR_DEFECTO == 30
-    assert intervalo(10) == timedelta(seconds=30)
+    assert INTERVALO_POR_DEFECTO == 15
+    assert intervalo(10) == timedelta(seconds=15)
     assert intervalo(45) == timedelta(seconds=45)
     assert intervalo(9999) == timedelta(seconds=600)
 
@@ -77,7 +77,7 @@ async def test_las_opciones_guardadas_con_menos_salen_con_el_minimo(hass: HomeAs
     formulario = await hass.config_entries.options.async_init(entrada.entry_id)
     clave = next(iter(formulario["data_schema"].schema))
 
-    assert clave.default() == 30
+    assert clave.default() == 15
 
 
 def test_al_anadirla_sale_el_servidor_de_produccion() -> None:

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import random
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -32,17 +34,27 @@ class CoordinadorHoy(DataUpdateCoordinator[dict[str, Any]]):
     config_entry: KidsRewardsConfigEntry
 
     def __init__(self, hass: HomeAssistant, entrada: KidsRewardsConfigEntry, api: ApiKidsRewards) -> None:
+        self._intervalo = intervalo(entrada.options.get(CONF_INTERVALO, INTERVALO_POR_DEFECTO))
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entrada,
             name=DOMAIN,
-            update_interval=intervalo(entrada.options.get(CONF_INTERVALO, INTERVALO_POR_DEFECTO)),
+            update_interval=self._intervalo,
         )
         self.api = api
         self.familia_id: str = entrada.data[CONF_FAMILIA_ID]
+        # Desfase aleatorio, de una sola vez, entre la primera consulta y la segunda: así las casas que arrancan
+        # a la vez (tras un corte de luz o una actualización) no consultan todas en el mismo segundo.
+        self._desfase: timedelta | None = timedelta(seconds=random.uniform(0, self._intervalo.total_seconds()))
 
     async def _async_update_data(self) -> dict[str, Any]:
+        # Home Assistant programa la siguiente consulta con update_interval al terminar esta.
+        if self._desfase is not None:
+            self.update_interval = self._intervalo + self._desfase
+            self._desfase = None
+        else:
+            self.update_interval = self._intervalo
         try:
             datos = await self.api.hoy(self.familia_id)
         except ErrorApi as e:

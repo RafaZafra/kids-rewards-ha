@@ -89,7 +89,7 @@ Para cambiar de servidor sin perder las entidades ni las automatizaciones: en la
 
 Para actualizar, copia otra vez la carpeta. Si solo cambian las tarjetas (`www/`), basta con recargar el navegador del panel; si cambia el código en Python, hay que reiniciar Home Assistant, que no recarga el código de una integración en marcha.
 
-La integración consulta la API cada 30 segundos (se cambia en las opciones, entre 30 y 600). Cuando nada ha cambiado, el servidor responde sin cuerpo, pero la consulta cuenta en el cupo de peticiones de la familia. Al marcar o desmarcar una tarea desde Home Assistant, la integración vuelve a consultar en el momento.
+La integración consulta la API cada 15 segundos (se cambia en las opciones, entre 15 y 600), cada casa en un momento distinto: tras la primera consulta espera un rato al azar, para que no consulten todas a la vez. Cuando nada ha cambiado, el servidor responde sin cuerpo, pero la consulta cuenta en el cupo de peticiones de la familia. Al marcar o desmarcar una tarea desde Home Assistant, la integración vuelve a consultar en el momento.
 
 ## Desarrollo
 

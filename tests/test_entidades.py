@@ -1,5 +1,7 @@
 """Entidades, servicio marcar_tarea y lista de tareas."""
 
+from datetime import timedelta
+
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -164,3 +166,17 @@ async def test_lanza_eventos_con_lo_nuevo_entre_dos_consultas(hass: HomeAssistan
     ]
     assert [(e.data["completado_id"], e.data["hijo"], e.data["dia"]) for e in pendientes] == [("c1", "Lucía", "2026-11-14")]
     assert visto == ["2"]  # quien escucha el evento ya ve el sensor al día
+
+
+async def test_la_segunda_consulta_lleva_un_desfase_al_azar_y_despues_cada_15_segundos(
+    hass: HomeAssistant, entrada, aioclient_mock, hoy
+) -> None:
+    """Para que las casas que arrancan a la vez no consulten todas en el mismo segundo."""
+    await cargar(hass, entrada, aioclient_mock, hoy)
+    coordinador = entrada.runtime_data
+
+    assert timedelta(seconds=15) <= coordinador.update_interval <= timedelta(seconds=30)
+
+    await coordinador.async_refresh()
+
+    assert coordinador.update_interval == timedelta(seconds=15)

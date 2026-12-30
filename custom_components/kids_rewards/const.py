@@ -12,10 +12,10 @@ CONF_FAMILIA_ID = "familia_id"
 CONF_INTERVALO = "intervalo"
 
 # Consulta periódica de /hoy (no hay avisos en tiempo real). Con ETag, las respuestas sin cambios son un 304 sin cuerpo,
-# pero cuentan en el cupo de peticiones por familia que tiene la API: 30 segundos como mínimo y por defecto.
-# Una entrada guardada con menos se consulta cada 30 (intervalo()).
-INTERVALO_POR_DEFECTO = 30
-INTERVALO_MINIMO = 30
+# pero cuentan en el cupo de peticiones por familia que tiene la API: 15 segundos como mínimo y por defecto (unas 5.800
+# consultas al día). Una entrada guardada con menos se consulta cada 15 (intervalo()).
+INTERVALO_POR_DEFECTO = 15
+INTERVALO_MINIMO = 15
 INTERVALO_MAXIMO = 600
 
 SERVICIO_MARCAR = "marcar_tarea"
