@@ -4,15 +4,15 @@ from datetime import timedelta
 
 DOMAIN = "kids_rewards"
 
-# El servidor que sale escrito al añadir la integración: el de producción (H6.6 de kids-rewards).
+# El servidor que sale escrito al añadir la integración: el de producción de Kids Rewards.
 # Quien tenga su propio servidor lo cambia ahí, o después con «Reconfigurar».
 SERVIDOR_POR_DEFECTO = "https://kids.zafrapolo.es"
 
 CONF_FAMILIA_ID = "familia_id"
 CONF_INTERVALO = "intervalo"
 
-# Consulta periódica de /hoy (DD-15). Con ETag, las respuestas sin cambios son un 304 sin cuerpo,
-# pero cuentan en el cupo de peticiones de la familia (D102): 30 segundos como mínimo y por defecto.
+# Consulta periódica de /hoy (no hay avisos en tiempo real). Con ETag, las respuestas sin cambios son un 304 sin cuerpo,
+# pero cuentan en el cupo de peticiones por familia que tiene la API: 30 segundos como mínimo y por defecto.
 # Una entrada guardada con menos se consulta cada 30 (intervalo()).
 INTERVALO_POR_DEFECTO = 30
 INTERVALO_MINIMO = 30

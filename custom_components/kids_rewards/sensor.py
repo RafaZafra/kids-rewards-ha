@@ -33,7 +33,7 @@ async def async_setup_entry(hass: HomeAssistant, entrada: KidsRewardsConfigEntry
 
 
 class SensorPorVerificar(CoordinatorEntity[CoordinadorHoy], SensorEntity):
-    """sensor.<familia>_por_verificar: completados pendientes de verificar, de cualquier día (RF-AVI-01).
+    """sensor.<familia>_por_verificar: completados pendientes de verificar, de cualquier día, para avisar a los padres.
 
     Con sus atributos, una automatización avisa a los padres o les manda el resumen del día.
     """
@@ -81,7 +81,7 @@ class SensorPorVerificar(CoordinatorEntity[CoordinadorHoy], SensorEntity):
 
 
 class SensorSaldo(EntidadHijo, SensorEntity):
-    """sensor.<hijo>_<contador>: el saldo de una métrica. Los puntos llevan el nombre visible del hijo (D35)."""
+    """sensor.<hijo>_<contador>: el saldo de una métrica. Los puntos llevan el nombre que los padres les dan para el hijo."""
 
     _attr_state_class = SensorStateClass.TOTAL
 

@@ -1,4 +1,4 @@
-"""Configuración: URL del servidor y token de Home Assistant (RF-HAS-01)."""
+"""Configuración: URL del servidor y token de Home Assistant."""
 
 from __future__ import annotations
 

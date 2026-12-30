@@ -1,4 +1,4 @@
-"""Integración Kids Rewards: tareas, saldos y rachas de la familia (RF-HAS-05)."""
+"""Integración Kids Rewards: tareas, saldos y rachas de la familia como entidades de Home Assistant."""
 
 from __future__ import annotations
 

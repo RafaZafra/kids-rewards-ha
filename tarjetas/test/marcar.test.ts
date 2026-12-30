@@ -26,7 +26,7 @@ describe("Marcador", () => {
     expect(sendMessagePromise).not.toHaveBeenCalled();
   });
 
-  it("al enviar el PIN con recordar, guarda la credencial y la usa la siguiente vez (D63)", async () => {
+  it("al enviar el PIN con recordar, guarda la credencial y la usa la siguiente vez", async () => {
     const { hass, sendMessagePromise } = hassFalso(async () => ({ response: { estado: "pendiente", pin_recordado: "kr_pr_1" } }));
     const pablo = hijosDe(hass)[1];
     const almacen = new AlmacenFalso();

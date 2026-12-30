@@ -1,8 +1,8 @@
 /**
- * kids-rewards-panel-card: panel familiar (W-27). Una columna por hijo con sus
+ * kids-rewards-panel-card: panel familiar. Una columna por hijo con sus
  * tareas de hoy; pulsar «Hecho» marca la tarea, pidiendo el PIN si hace falta.
  * Pulsar la marca de una tarea hecha hoy que nadie ha verificado pregunta si se
- * desmarca (D74). Al pulsar, la tarea cambia al momento, sin esperar al servidor;
+ * desmarca, si ningún padre la ha verificado. Al pulsar, la tarea cambia al momento, sin esperar al servidor;
  * si falla, vuelve como estaba y sale el error.
  */
 
@@ -22,7 +22,7 @@ interface ConfigPanel extends ConfigTarjeta {
   mostrar_saldos?: boolean;
   mostrar_rachas?: boolean;
   pictogramas?: "normal" | "grande";
-  /** Las tareas hechas bajan al final; si no, todas en el orden de la familia (D75). */
+  /** Las tareas hechas bajan al final; si no, todas en el orden que ha fijado la familia. */
   hechas_abajo?: boolean;
   /** 📌 tras el nombre de las tareas obligatorias. */
   marcar_obligatorias?: boolean;
@@ -329,14 +329,14 @@ export class TarjetaPanel extends LitElement {
     `;
   }
 
-  /** ✓ o ⏳. Si el panel puede desmarcarla, es un botón que pregunta antes (D74). */
+  /** ✓ o ⏳. Si el panel puede desmarcarla, es un botón que pregunta antes. */
   private marca(tarea: Tarea, clave: string, ocupada: boolean) {
     const pendiente = tarea.estado === "pendiente";
     const texto = t(this.hass, pendiente ? "pendiente" : "hecha");
     // Mientras responde el servidor, la marca ya se ve (optimista), pero no se puede tocar.
     const simbolo = pendiente ? "⏳" : "✓";
     if (!tarea.se_puede_deshacer) {
-      // La marcó o verificó un padre (D74): candado y, al tocarla, una nota que lo explica.
+      // La marcó o verificó un padre, y desde el panel ya no se deshace: candado y, al tocarla, una nota que lo explica.
       const titulo = `${texto} · ${t(this.hass, "verificada")}`;
       return html`<button class="marca bloqueada ${pendiente ? "pendiente" : "hecha"}" title=${titulo} aria-label=${titulo} @click=${() => this.avisar(clave)}>
         ${simbolo}${icono("candado", 12)}

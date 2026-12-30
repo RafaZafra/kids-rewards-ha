@@ -1,4 +1,4 @@
-"""Consulta periódica de /hoy (DD-15, DD-33)."""
+"""Consulta periódica de /hoy; si nada ha cambiado, la API responde 304 sin cuerpo."""
 
 from __future__ import annotations
 

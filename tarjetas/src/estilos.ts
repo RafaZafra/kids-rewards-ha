@@ -1,5 +1,5 @@
 /**
- * Estilos comunes. Colores de acento de Huerto (D66); fondo, texto y tipografía
+ * Estilos comunes. Colores de acento de Huerto, el estilo visual de la app; fondo, texto y tipografía
  * del tema de Home Assistant, para que funcionen en claro y en oscuro. Cada
  * color se puede cambiar desde un tema con --kr-*.
  */

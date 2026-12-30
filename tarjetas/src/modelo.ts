@@ -13,7 +13,7 @@ export interface Tarea {
   pictograma: string | null;
   valor: number | null;
   estado: EstadoTarea;
-  /** Marcada hoy y sin verificar por un padre: el panel puede desmarcarla (D74). */
+  /** Marcada hoy y sin verificar por un padre: el panel puede desmarcarla. */
   se_puede_deshacer: boolean;
   /** Las opcionales solo suman si se hacen; sin el dato (integración antigua), obligatoria. */
   es_obligatoria: boolean;

@@ -1,4 +1,4 @@
-/** Teclado de PIN con «recordar en este panel» (W-26). Emite «pin» con {pin, recordar} o «cancelar». */
+/** Teclado de PIN con «recordar en este panel». Emite «pin» con {pin, recordar} o «cancelar». */
 
 import { LitElement, css, html, nothing } from "lit";
 

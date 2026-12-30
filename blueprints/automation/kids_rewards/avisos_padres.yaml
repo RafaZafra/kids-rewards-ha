@@ -1,7 +1,7 @@
 blueprint:
   name: Kids Rewards — avisos a los padres
   description: >-
-    Avisa en el móvil a los padres de las tareas que esperan su verificación (RF-AVI-01).
+    Avisa en el móvil a los padres de las tareas que esperan su verificación.
     Al momento, con cada tarea marcada, o con un resumen del día. Mientras quede algo
     por verificar, recuerda cada pocas horas, nunca en las horas de silencio: el primer
     recordatorio de la mañana agrupa lo que llegó de noche. Se elige a quién avisar por

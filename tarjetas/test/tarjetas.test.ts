@@ -48,7 +48,7 @@ describe("kids-rewards-panel-card", () => {
     expect((await panel(hassFalso().hass, { hijos: ["Lucía"], titulo: "Lucía" })).shadowRoot!.querySelector(".cabecera")).not.toBeNull();
   });
 
-  it("pulsar la marca de una tarea que se puede deshacer pregunta y desmarca (D74)", async () => {
+  it("pulsar la marca de una tarea que se puede deshacer pregunta y desmarca", async () => {
     const { hass, sendMessagePromise } = hassFalso();
     const el = await panel(hass);
     const raiz = el.shadowRoot!;
@@ -92,7 +92,7 @@ describe("kids-rewards-panel-card", () => {
     expect(sendMessagePromise).not.toHaveBeenCalled();
   });
 
-  it("las hechas bajan al final, salvo que el panel diga otra cosa (D75)", async () => {
+  it("las hechas bajan al final, salvo que el panel diga otra cosa", async () => {
     expect(nombresTareas(await panel())).toEqual(["Baño", "Cama 📌"]);
     expect(nombresTareas(await panel(hassFalso().hass, { hechas_abajo: false }))).toEqual(["Cama 📌", "Baño"]);
   });

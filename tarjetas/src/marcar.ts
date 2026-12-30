@@ -1,8 +1,8 @@
 /**
  * Marcar una tarea con el servicio kids_rewards.marcar_tarea, o deshacerlo con
- * desmarcar_tarea (D74). Si el hijo tiene
+ * desmarcar_tarea (se deshace si ningún padre la ha verificado). Si el hijo tiene
  * PIN, se usa el PIN recordado de este panel; si no lo hay o ya no vale, se
- * pide el PIN (D63, DD-36). El PIN recordado se guarda en el navegador del
+ * pide el PIN. El PIN recordado se guarda en el navegador del
  * panel, así que cada panel lo recuerda por su cuenta.
  */
 

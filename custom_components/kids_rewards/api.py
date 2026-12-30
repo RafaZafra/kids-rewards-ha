@@ -43,7 +43,7 @@ class ApiKidsRewards:
         return await self._pedir("GET", "token")
 
     async def hoy(self, familia_id: str) -> dict[str, Any] | None:
-        """Tareas, saldos y rachas de hoy; None si nada ha cambiado desde la última vez (DD-33)."""
+        """Tareas, saldos y rachas de hoy; None si nada ha cambiado desde la última vez (304 al ETag anterior)."""
         cabeceras = {"If-None-Match": self._etag_hoy} if self._etag_hoy else {}
         respuesta = await self._pedir("GET", f"familias/{familia_id}/hoy", cabeceras=cabeceras, con_respuesta=True)
         if respuesta is None:
@@ -63,7 +63,7 @@ class ApiKidsRewards:
         recordar_pin: bool = False,
         descripcion_dispositivo: str | None = None,
     ) -> dict[str, Any]:
-        """Marca un completado de hoy (POST /completados), siempre con Idempotency-Key (DD-32)."""
+        """Marca un completado de hoy (POST /completados), siempre con Idempotency-Key, para que un reintento no lo marque dos veces."""
         cuerpo: dict[str, Any] = {"asignacion_id": asignacion_id, "hijo_id": hijo_id}
         if pin:
             cuerpo["pin"] = pin
@@ -80,7 +80,7 @@ class ApiKidsRewards:
     async def desmarcar(
         self, familia_id: str, completado_id: str, *, pin: str | None = None, pin_recordado: str | None = None
     ) -> dict[str, Any]:
-        """Deshace un marcado de hoy que nadie ha verificado (POST /completados/{c}/anular, D74)."""
+        """Deshace un marcado de hoy que nadie ha verificado (POST /completados/{c}/anular)."""
         cuerpo: dict[str, Any] = {}
         if pin:
             cuerpo["pin"] = pin

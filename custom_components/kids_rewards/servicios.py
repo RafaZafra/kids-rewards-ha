@@ -1,4 +1,4 @@
-"""Servicios kids_rewards.marcar_tarea y desmarcar_tarea: marcan o deshacen una tarea de hoy, con PIN si hace falta (D63, D74)."""
+"""Servicios kids_rewards.marcar_tarea y desmarcar_tarea: marcan o deshacen una tarea de hoy, con PIN si el hijo lo tiene."""
 
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ async def marcar(hass: HomeAssistant, datos: dict[str, Any]) -> dict[str, Any]:
 
 
 async def desmarcar(hass: HomeAssistant, datos: dict[str, Any]) -> dict[str, Any]:
-    """Deshace el marcado de hoy de una tarea, si nadie lo ha verificado (D74), y refresca."""
+    """Deshace el marcado de hoy de una tarea, si ningún padre lo ha verificado, y refresca."""
     coordinador = coordinador_de(hass, datos["hijo_id"])
     hijo = coordinador.hijo(datos["hijo_id"]) or {}
     tarea = next((t for t in hijo.get("tareas", []) if t["asignacion_id"] == datos["asignacion_id"]), None)

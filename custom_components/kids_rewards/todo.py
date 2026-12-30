@@ -26,7 +26,7 @@ async def async_setup_entry(hass: HomeAssistant, entrada: KidsRewardsConfigEntry
 
 
 class ListaTareasHoy(EntidadHijo, TodoListEntity):
-    """Marcar un elemento marca la tarea. Desmarcar no se puede desde Home Assistant: lo corrige un padre (D42)."""
+    """Marcar un elemento marca la tarea. Desmarcar no se puede desde Home Assistant: lo corrige un padre desde la app."""
 
     _attr_name = None
     _attr_supported_features = TodoListEntityFeature.UPDATE_TODO_ITEM

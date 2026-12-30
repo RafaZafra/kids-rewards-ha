@@ -1,4 +1,4 @@
-"""Flujo de configuración (RF-HAS-01)."""
+"""Flujo de configuración."""
 
 from datetime import timedelta
 
@@ -57,7 +57,7 @@ async def test_una_familia_solo_se_configura_una_vez(hass: HomeAssistant, aiocli
 
 
 def test_el_intervalo_es_de_30_segundos_como_minimo() -> None:
-    """Cada consulta cuenta en el cupo de peticiones de la familia (D102)."""
+    """Cada consulta cuenta en el cupo de peticiones por familia que tiene la API."""
     assert INTERVALO_POR_DEFECTO == 30
     assert intervalo(10) == timedelta(seconds=30)
     assert intervalo(45) == timedelta(seconds=45)

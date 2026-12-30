@@ -1,5 +1,5 @@
 /**
- * kids-rewards-hijo-card: tarjeta compacta de un hijo (W-28), para paneles pequeños o el móvil.
+ * kids-rewards-hijo-card: tarjeta compacta de un hijo, para paneles pequeños o el móvil.
  * Cabe desde 3 columnas de la cuadrícula: el nombre se ajusta al ancho y, si es muy estrecha,
  * el avatar pasa encima. Al pulsarla hace la acción estándar de Home Assistant (tap_action).
  */

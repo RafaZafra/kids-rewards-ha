@@ -1,4 +1,4 @@
-"""Entidades, servicio marcar_tarea y lista de tareas (RF-HAS-05)."""
+"""Entidades, servicio marcar_tarea y lista de tareas."""
 
 import pytest
 from homeassistant.core import HomeAssistant
